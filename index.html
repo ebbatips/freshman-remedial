@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#102c52">
 <title>Freshman & Remedial</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -623,21 +622,24 @@ return sessionUser;
 async function login(){
 const email = document.getElementById("authEmail").value.trim();
 const password = document.getElementById("authPassword").value;
+const message = document.getElementById("authMessage");
 
 if(!email || !password){
-alert("Enter your email and password.");
+message.textContent="Enter your email and password.";
 return;
 }
+
+message.textContent="Signing in...";
 
 const {error} = await db.auth.signInWithPassword({email,password});
 
 if(error){
-document.getElementById("authMessage").textContent=error.message;
+message.textContent=error.message;
 return;
 }
 
 await refreshAuth();
-document.getElementById("authMessage").textContent="Login successful.";
+message.textContent="Login successful.";
 alert("You are now signed in.");
 showPage("home");
 }
@@ -645,24 +647,49 @@ showPage("home");
 async function register(){
 const email = document.getElementById("authEmail").value.trim();
 const password = document.getElementById("authPassword").value;
+const message = document.getElementById("authMessage");
 
-if(!email || password.length<6){
-alert("Enter a valid email and a password of at least 6 characters.");
+if(!email || !password){
+message.textContent="Enter your email and password.";
 return;
 }
 
-const {data,error} = await db.auth.signUp({email,password});
+if(password.length < 6){
+message.textContent="Password must contain at least 6 characters.";
+return;
+}
+
+message.textContent="Creating your account...";
+
+// Redirect to the actual GitHub Pages project folder.
+const redirectURL = window.location.origin + window.location.pathname;
+
+try{
+const {data,error} = await db.auth.signUp({
+email,
+password,
+options:{
+emailRedirectTo:redirectURL
+}
+});
 
 if(error){
-document.getElementById("authMessage").textContent=error.message;
+message.textContent=error.message;
 return;
 }
 
-document.getElementById("authMessage").textContent =
-data.session
-?"Account created successfully."
-:"Account created. Check your email for confirmation.";
+if(data.session){
+message.textContent="Account created successfully. You are signed in.";
+await refreshAuth();
+}else{
+message.textContent=
+"Account created. Check your email and click the confirmation link to activate your account.";
+}
 
+}catch(error){
+console.error("Registration error:",error);
+message.textContent="Registration failed. Please check your connection and try again.";
+}
 }
 
 async function logout(){
@@ -991,7 +1018,7 @@ percentage,correct,total,date:lastResult.date
 });
 saveArray(STORAGE_KEYS.history,history.slice(0,50));
 
-// Save authenticated attempts using the confirmed exam_attempts columns.
+// Save authenticated attempts using the existing exam_attempts table.
 if(sessionUser && currentCourseId){
 const {error} = await db.from("exam_attempts").insert({
 student_id:sessionUser.id,
