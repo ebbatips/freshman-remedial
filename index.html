@@ -351,6 +351,21 @@ Administrator access is checked through the existing Supabase is_admin() databas
 <button class="primary-button full-button" onclick="addQuestion()">Save question</button>
 <p class="help">Question records remain local to this browser until a verified question-table integration is added.</p>
 </div>
+
+<h3 class="section-heading">Bulk import an entire examination (copy and paste)</h3>
+<div class="form-card">
+<p class="help">Paste the exam text directly. The importer separates numbered questions and answer choices. Questions without choices are saved as workout questions. Correct answers are left unverified unless you add them separately; nothing is invented.</p>
+<div class="field"><label>Academic division</label>
+<select id="bulkDivision"><option value="freshman">Freshman</option><option value="remedial">Remedial</option></select></div>
+<div class="field"><label>Course</label><select id="bulkCourse"></select></div>
+<div class="field"><label>Academic year / source</label><input id="bulkYear" placeholder="e.g. 2016 EC"></div>
+<div class="field"><label>Examination type / session</label><input id="bulkExam" placeholder="e.g. A+ Tutorial Class Examination"></div>
+<div class="field"><label>Chapter / topic (optional)</label><input id="bulkTopic" placeholder="Can be left blank"></div>
+<div class="field"><label>Paste the complete examination text</label><textarea id="bulkText" rows="12" placeholder="Paste the exam text here, including Part I, Part II, question numbers and options..."></textarea></div>
+<button class="secondary-button full-button" onclick="previewBulkImport()">Parse and preview questions</button>
+<div id="bulkPreview" aria-live="polite"></div>
+</div>
+
 <h3 class="section-heading">Saved questions</h3>
 <select id="adminQuestionFilter" onchange="renderAdminQuestions()">
 <option value="all">All divisions</option>
@@ -968,7 +983,8 @@ const title=document.createElement("h4");
 title.textContent=course.icon+" "+course.name;
 
 const count=document.createElement("p");
-count.textContent=allQuestions(type,course.name).length+" available questions";
+const available=allQuestions(type,course.name);
+count.textContent=available.filter(q=>q.type==="mcq"||q.type==="tf").length+" practice questions · "+available.filter(q=>q.type==="workout").length+" workout questions";
 
 const btn=document.createElement("button");
 btn.className="primary-button";
@@ -993,7 +1009,8 @@ box.appendChild(card);
 
 function startQuiz(){
 
-const questions=allQuestions(currentDivision,currentCourse);
+const questions=allQuestions(currentDivision,currentCourse)
+.filter(q=>q.type==="mcq"||q.type==="tf");
 
 if(!questions.length){
 alert("No questions are available for this course yet.");
@@ -1353,6 +1370,8 @@ select.appendChild(option);
 
 function refreshAdminCourseOptions(){
 fillCourseSelect("qCourse",document.getElementById("qDivision").value);
+const bulkDivision=document.getElementById("bulkDivision");
+if(bulkDivision)fillCourseSelect("bulkCourse",bulkDivision.value);
 }
 
 // =====================================
@@ -1458,6 +1477,83 @@ renderQuizSubjects();
 alert("Question saved in this browser.");
 }
 
+let pendingBulkQuestions=[];
+
+function parseBulkExam(raw){
+const lines=String(raw||"").replace(/\r/g,"").split("\n");
+const starts=[];
+const questionStart=/^\s*(?:Q(?:uestion)?\s*)?(\d{1,3})\s*[.)]\s*(.*)$/i;
+lines.forEach((line,index)=>{
+const match=line.match(questionStart);
+if(match)starts.push({index,number:match[1],first:match[2]||""});
+});
+if(!starts.length)return [];
+const parsed=[];
+for(let i=0;i<starts.length;i++){
+const start=starts[i], end=i+1<starts.length?starts[i+1].index:lines.length;
+const chunk=[start.first,...lines.slice(start.index+1,end)].join("\n").trim();
+if(!chunk)continue;
+const optionLines=[]; const bodyLines=[]; let inOptions=false;
+for(const line of chunk.split("\n")){
+if(/^\s*(?:PART|SECTION)\s+(?:[IVX]+|\d+)\b/i.test(line))continue;
+const opt=line.match(/^\s*(?:\(([A-D])\)|([A-D]))\s*[).]\s*(.*?)\s*$/i);
+if(opt){inOptions=true;optionLines.push({letter:(opt[1]||opt[2]).toUpperCase(),text:opt[3]});}
+else if(inOptions && /^\s*$/.test(line))continue;
+else if(inOptions && optionLines.length && /^\s{2,}\S/.test(line)){
+optionLines[optionLines.length-1].text+=" "+line.trim();
+}else{bodyLines.push(line);}
+}
+const question=bodyLines.join("\n").trim();
+const options=optionLines.map(o=>o.text);
+parsed.push({number:start.number,question,options,type:options.length>=2?"mcq":"workout"});
+}
+return parsed;
+}
+
+function previewBulkImport(){
+if(!isAdministrator){alert("Administrator access required.");return;}
+const raw=document.getElementById("bulkText").value;
+pendingBulkQuestions=parseBulkExam(raw);
+const box=document.getElementById("bulkPreview");
+if(!pendingBulkQuestions.length){
+box.innerHTML='<p class="help">No numbered questions were detected. Use question numbers such as 1. or 1) at the beginning of each question line.</p>';
+return;
+}
+const mcq=pendingBulkQuestions.filter(q=>q.type==="mcq").length;
+const workout=pendingBulkQuestions.length-mcq;
+let html='<div class="notice" style="margin-top:12px">Detected '+pendingBulkQuestions.length+' questions: '+mcq+' multiple-choice and '+workout+' workout / written questions. Review the preview, then save.</div>';
+pendingBulkQuestions.forEach((q,i)=>{
+html+='<div class="question-admin"><strong>Question '+escapeHTML(q.number)+' · '+(q.type==="mcq"?"Multiple choice":"Workout / written")+'</strong><p>'+escapeHTML(q.question).replace(/\n/g,"<br>")+'</p>';
+if(q.options.length)html+='<p>'+q.options.map((o,j)=>String.fromCharCode(65+j)+'. '+escapeHTML(o)).join('<br>')+'</p>';
+html+='</div>';
+});
+html+='<button class="primary-button full-button" onclick="saveBulkImport()">Save all '+pendingBulkQuestions.length+' questions</button>';
+box.innerHTML=html;
+}
+
+function saveBulkImport(){
+if(!isAdministrator){alert("Administrator access required.");return;}
+if(!pendingBulkQuestions.length){alert("Parse the examination text first.");return;}
+const division=document.getElementById("bulkDivision").value;
+const course=document.getElementById("bulkCourse").value;
+if(!course){alert("Select a course.");return;}
+const year=document.getElementById("bulkYear").value.trim();
+const exam=document.getElementById("bulkExam").value.trim();
+const topic=document.getElementById("bulkTopic").value.trim();
+const createdAt=new Date().toISOString();
+const imported=pendingBulkQuestions.map((q,i)=>({
+id:"bulk_"+Date.now()+"_"+i,division,course,type:q.type,question:q.question,
+options:q.options,answer:null,explanation:"",year,exam,topic,
+source:"User-supplied bulk examination text",questionNumber:q.number,createdAt
+}));
+extraQuestions.push(...imported);
+saveArray(STORAGE_KEYS.questions,extraQuestions);
+pendingBulkQuestions=[];
+document.getElementById("bulkPreview").innerHTML='<div class="file-info">Saved '+imported.length+' questions in this browser. Correct answers remain unverified. Workout questions are stored in the question bank but are not included in auto-marked practice quizzes.</div>';
+document.getElementById("bulkText").value="";
+renderAdmin();renderQuizSubjects();
+}
+
 function renderAdminQuestions(){
 
 const box=document.getElementById("adminQuestionList");
@@ -1487,6 +1583,7 @@ p.textContent=q.question;
 
 const meta=document.createElement("p");
 meta.textContent=[
+q.type==="workout"?"Workout / written":q.type==="tf"?"True / False":"Multiple choice",
 q.year,q.exam,q.topic,
 q.answer===null?"Answer not verified":"Answer key recorded"
 ].filter(Boolean).join(" · ");
@@ -2184,6 +2281,10 @@ document.getElementById("authStatus").textContent=
 "Some services could not be loaded.";
 
 });
+
+// Keep the bulk-import course list synchronized with its selected division.
+document.getElementById("bulkDivision")?.addEventListener("change",()=>fillCourseSelect("bulkCourse",document.getElementById("bulkDivision").value));
+fillCourseSelect("bulkCourse",document.getElementById("bulkDivision")?.value||"freshman");
 </script>
 
 </body>
