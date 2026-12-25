@@ -1,0 +1,1582 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102c52">
+<title>Freshman & Remedial</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--primary:#173b72;--dark:#102c52;--accent:#3978d7;
+--bg:#f4f7fb;--text:#172b4d;--muted:#718096;
+--border:#e4eaf2;--green:#16845b;--red:#c0392b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{max-width:1100px;margin:auto;min-height:100vh;padding-bottom:85px}
+header{background:var(--dark);color:white;padding:20px 18px}
+.logo{font-size:21px;font-weight:bold}
+.logo span{color:#70b5ff}
+.subtitle{font-size:12px;color:#cbd8eb;margin-top:6px}
+main{padding:20px 16px}
+.page{display:none}
+.page.active{display:block}
+.welcome{margin-bottom:22px}
+.welcome h2{font-size:23px;margin-bottom:8px}
+.welcome p{color:var(--muted);font-size:14px;line-height:1.5}
+.section-heading{font-size:17px;margin:23px 0 13px}
+.division-grid,.course-grid,.stats-grid{
+display:grid;grid-template-columns:repeat(2,1fr);gap:12px
+}
+.division-card,.course-card,.resource-card,.stat-card{
+background:white;border:1px solid var(--border);
+border-radius:12px;padding:16px;text-align:left
+}
+.division-card{min-height:140px}
+.division-card h3{margin:12px 0 7px}
+.division-card p,.course-card p,.resource-card p,.stat-card p{
+color:var(--muted);font-size:12px;line-height:1.5
+}
+.freshman{border-top:4px solid #3978d7}
+.remedial{border-top:4px solid #16845b}
+.division-icon,.course-icon{font-size:27px}
+.course-card h4{color:var(--primary);font-size:14px;margin:10px 0 7px}
+.resource-card{margin-bottom:12px}
+.resource-card h4{margin-bottom:8px}
+.primary-button,.secondary-button,.danger-button{
+border:none;border-radius:8px;padding:12px 15px;margin-top:10px
+}
+.primary-button{background:var(--primary);color:white}
+.secondary-button{background:#eaf1fc;color:var(--primary)}
+.danger-button{background:#fee2e2;color:#991b1b}
+.full-button{width:100%}
+.back-button{border:none;background:none;color:var(--accent);margin-bottom:20px;padding:5px 0}
+.bottom-nav{
+position:fixed;bottom:0;left:0;width:100%;display:flex;
+justify-content:space-around;background:white;border-top:1px solid var(--border);
+padding:9px 2px;z-index:5
+}
+.nav-button{
+border:none;background:none;color:var(--muted);font-size:10px;
+display:flex;flex-direction:column;align-items:center;gap:4px
+}
+.nav-button span{font-size:19px}
+.nav-button.active{color:var(--accent);font-weight:bold}
+.quiz-info{display:flex;justify-content:space-between;gap:10px;margin:18px 0}
+.info-box{background:white;border:1px solid var(--border);padding:12px;border-radius:9px;font-size:13px}
+.timer{color:var(--red);font-weight:bold}
+.progress-track{height:7px;background:#e0e7f0;border-radius:10px;overflow:hidden;margin:15px 0}
+.progress-fill{height:100%;background:var(--accent);width:0%}
+.question-box{background:white;padding:20px;border-radius:12px;border:1px solid var(--border)}
+.question-type{color:var(--accent);font-size:12px;font-weight:bold;margin-bottom:14px}
+.question-text{font-size:17px;line-height:1.6;margin-bottom:20px}
+.option{
+display:block;width:100%;padding:14px;margin:10px 0;
+background:white;border:1px solid var(--border);
+border-radius:9px;text-align:left;color:var(--text)
+}
+.option.selected{background:#eaf1fc;border:2px solid var(--accent)}
+.question-controls{display:flex;gap:10px;margin-top:18px}
+.question-controls button{flex:1}
+.number-grid{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.number-button{width:38px;height:38px;border:1px solid var(--border);border-radius:8px;background:white}
+.number-button.answered{background:#dbeafe}
+.number-button.current{border:2px solid var(--primary)}
+.result-card{background:white;padding:22px;border-radius:12px;text-align:center;margin-bottom:18px}
+.result-score{font-size:38px;font-weight:bold;color:var(--primary);margin:15px}
+.review-item{background:white;padding:15px;border-radius:10px;margin-bottom:12px;font-size:14px;line-height:1.6}
+.correct{color:#15803d}.incorrect{color:#c0392b}
+.empty-state{background:white;padding:25px;border-radius:10px;text-align:center;color:var(--muted);line-height:1.6}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
+.form-card{background:white;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.field{margin:12px 0}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+.field input,.field select,.field textarea{
+width:100%;padding:12px;border:1px solid #cbd5e1;
+border-radius:8px;background:white;color:var(--text)
+}
+.field textarea{min-height:85px;resize:vertical}
+.help{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}
+.admin-tabs{display:flex;gap:8px;overflow-x:auto;padding:3px 0 12px}
+.admin-tabs button{
+white-space:nowrap;border:1px solid var(--border);
+background:white;color:var(--primary);padding:10px 12px;border-radius:8px
+}
+.admin-tabs button.active{background:var(--primary);color:white}
+.stat-card strong{display:block;font-size:23px;color:var(--primary);margin-bottom:5px}
+.question-admin{background:white;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px}
+.question-admin p{font-size:13px;line-height:1.5;margin:7px 0}
+.small-actions{display:flex;gap:8px;flex-wrap:wrap}
+.small-actions button{padding:8px 10px;font-size:12px;margin-top:5px}
+.notice{background:#fff7df;border:1px solid #f0d98b;padding:12px;border-radius:9px;font-size:12px;line-height:1.5;margin-bottom:15px}
+.auth-status{font-size:12px;color:#cbd8eb;margin-top:8px}
+@media(min-width:650px){
+.course-grid,.division-grid,.stats-grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+<div class="logo">Freshman <span>&</span> Remedial</div>
+<p class="subtitle">Your academic learning platform</p>
+<p class="auth-status" id="authStatus">Checking connection...</p>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+<div class="welcome">
+<h2>Welcome, Student!</h2>
+<p>Learn, practise and prepare for examinations.</p>
+</div>
+
+<h3 class="section-heading">Choose Your Academic Division</h3>
+
+<div class="division-grid">
+<button class="division-card freshman" onclick="openDivision('freshman')">
+<div class="division-icon">🎓</div>
+<h3>Freshman</h3>
+<p>University freshman courses and examinations.</p>
+</button>
+
+<button class="division-card remedial" onclick="openDivision('remedial')">
+<div class="division-icon">📚</div>
+<h3>Remedial</h3>
+<p>Separate remedial courses and examinations.</p>
+</button>
+</div>
+
+<h3 class="section-heading">Quick Access</h3>
+<div class="division-grid">
+<button class="resource-card" onclick="showPage('papers')">📄<h4>Past Papers</h4><p>Previous examinations.</p></button>
+<button class="resource-card" onclick="showPage('materials')">📖<h4>Study Materials</h4><p>Modules and notes.</p></button>
+<button class="resource-card" onclick="showPage('quizzes')">✍️<h4>Practice</h4><p>Test your knowledge.</p></button>
+<button class="resource-card" onclick="showPage('history')">🏆<h4>My Results</h4><p>Examination history.</p></button>
+</div>
+
+<div class="resource-card">
+<h4>Account</h4>
+<p id="accountText">You are browsing as a guest.</p>
+<button class="primary-button" onclick="showPage('account')">Login / Register</button>
+</div>
+</section>
+
+<section id="division" class="page">
+<button class="back-button" onclick="showPage('home')">← Back to home</button>
+<div class="welcome">
+<h2 id="divisionTitle"></h2>
+<p id="divisionDescription"></p>
+</div>
+<h3 class="section-heading">Available Courses</h3>
+<div class="course-grid" id="divisionCourses"></div>
+</section>
+
+<section id="courseDetails" class="page">
+<button class="back-button" onclick="goBack()">← Back</button>
+<div class="welcome">
+<h2 id="detailTitle"></h2>
+<p id="detailDescription"></p>
+</div>
+<div class="resource-card">
+<h4>📖 Learning Materials</h4>
+<p>Notes and course modules.</p>
+<button class="secondary-button" onclick="showPage('materials')">Explore materials</button>
+</div>
+<div class="resource-card">
+<h4>📄 Past Examinations</h4>
+<p>Previous examination papers.</p>
+<button class="secondary-button" onclick="showPage('papers')">Explore papers</button>
+</div>
+<div class="resource-card">
+<h4>✍️ Practice Questions</h4>
+<p>Use questions available for this course.</p>
+<button class="primary-button" onclick="startQuiz()">Start examination</button>
+</div>
+</section>
+
+<section id="papers" class="page">
+<div class="welcome"><h2>Past Examination Papers</h2><p>Previous freshman and remedial examinations.</p></div>
+<div id="papersList"></div>
+</section>
+
+<section id="materials" class="page">
+<div class="welcome"><h2>Study Materials</h2><p>Academic modules, lecture notes and resources.</p></div>
+<div id="materialsList"></div>
+</section>
+
+<section id="quizzes" class="page">
+<div class="welcome"><h2>Practice & Quizzes</h2><p>Select a course to begin practising.</p></div>
+<div id="quizSubjects"></div>
+</section>
+
+<section id="activeQuiz" class="page">
+<button class="back-button" onclick="confirmExit()">← Exit examination</button>
+<h2 id="quizTitle"></h2>
+<div class="quiz-info">
+<div class="info-box">Question <span id="questionNumber"></span> / <span id="totalQuestions"></span></div>
+<div class="info-box timer">Time: <span id="timer">05:00</span></div>
+</div>
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+<div class="question-box">
+<div class="question-type" id="questionType"></div>
+<div class="question-text" id="questionText"></div>
+<div id="optionsContainer"></div>
+</div>
+<div class="question-controls">
+<button class="secondary-button" onclick="previousQuestion()">Previous</button>
+<button class="primary-button" onclick="nextQuestion()">Next</button>
+</div>
+<h3 class="section-heading">Question Navigator</h3>
+<div class="number-grid" id="numberGrid"></div>
+<button class="primary-button full-button" onclick="submitQuiz(false)">Submit Examination</button>
+</section>
+
+<section id="results" class="page">
+<div class="result-card">
+<h2>Examination Completed</h2>
+<div class="result-score" id="resultScore"></div>
+<h3 id="resultPercentage"></h3>
+<p id="resultMessage"></p>
+</div>
+<div class="resource-card">
+<p id="resultCorrect"></p>
+<p id="resultWrong"></p>
+<p id="resultUnanswered"></p>
+</div>
+<button class="primary-button full-button" onclick="showReview()">Review Answers</button>
+<button class="secondary-button full-button" onclick="showPage('quizzes')">Back to Practice</button>
+</section>
+
+<section id="review" class="page">
+<button class="back-button" onclick="showPage('results')">← Back to results</button>
+<h2>Answer Review</h2>
+<div id="reviewContainer"></div>
+</section>
+
+<section id="history" class="page">
+<div class="welcome"><h2>Examination History</h2><p>Your saved examination results.</p></div>
+<div id="historyContainer"></div>
+</section>
+
+<section id="account" class="page">
+<button class="back-button" onclick="showPage('home')">← Back</button>
+<div class="welcome">
+<h2>Student Account</h2>
+<p>Sign in or create an account.</p>
+</div>
+<div class="form-card">
+<div class="field">
+<label>Email address</label>
+<input id="authEmail" type="email" autocomplete="email" placeholder="Enter your email">
+</div>
+<div class="field">
+<label>Password</label>
+<input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter your password">
+</div>
+<button class="primary-button full-button" onclick="login()">Login</button>
+<button class="secondary-button full-button" onclick="register()">Create account</button>
+<button class="danger-button full-button" onclick="logout()">Logout</button>
+<p class="help" id="authMessage"></p>
+</div>
+</section>
+
+<section id="admin" class="page">
+<button class="back-button" onclick="showPage('home')">← Back to student home</button>
+<div class="welcome">
+<h2>Administrator Dashboard</h2>
+<p>Manage academic content for both divisions.</p>
+</div>
+
+<div class="notice">
+Administrator access is checked through the existing Supabase is_admin() database function. Content operations are subject to your existing RLS policies.
+</div>
+
+<div class="stats-grid">
+<div class="stat-card"><strong id="adminQuestionCount">0</strong><p>Local questions</p></div>
+<div class="stat-card"><strong id="adminPaperCount">0</strong><p>Past papers</p></div>
+<div class="stat-card"><strong id="adminMaterialCount">0</strong><p>Local resources</p></div>
+</div>
+
+<div class="admin-tabs">
+<button class="active" data-admin-tab="questions" onclick="showAdminTab('questions')">Question bank</button>
+<button data-admin-tab="papers" onclick="showAdminTab('papers')">Past papers</button>
+<button data-admin-tab="materials" onclick="showAdminTab('materials')">Materials</button>
+</div>
+
+<div id="adminQuestionsPanel">
+<h3 class="section-heading">Add an authentic past-exam question</h3>
+<div class="form-card">
+<div class="field"><label>Academic division</label>
+<select id="qDivision" onchange="refreshAdminCourseOptions()">
+<option value="freshman">Freshman</option>
+<option value="remedial">Remedial</option>
+</select></div>
+<div class="field"><label>Course</label><select id="qCourse"></select></div>
+<div class="field"><label>Academic year / source</label><input id="qYear" placeholder="e.g. 2023/24"></div>
+<div class="field"><label>Examination type</label><input id="qExam" placeholder="e.g. Midterm or Final"></div>
+<div class="field"><label>Chapter / topic</label><input id="qTopic"></div>
+<div class="field"><label>Question type</label>
+<select id="qType" onchange="renderQuestionFields()">
+<option value="mcq">Multiple choice</option>
+<option value="tf">True / False</option>
+</select></div>
+<div class="field"><label>Original question wording</label><textarea id="qText"></textarea></div>
+<div id="questionOptionFields">
+<div class="field"><label>Option A</label><input id="qA"></div>
+<div class="field"><label>Option B</label><input id="qB"></div>
+<div class="field"><label>Option C</label><input id="qC"></div>
+<div class="field"><label>Option D</label><input id="qD"></div>
+</div>
+<div class="field"><label>Verified correct answer</label>
+<select id="qAnswer">
+<option value="">Not verified</option>
+<option value="0">A / True</option>
+<option value="1">B / False</option>
+<option value="2">C</option>
+<option value="3">D</option>
+</select></div>
+<div class="field"><label>Explanation</label><textarea id="qExplanation"></textarea></div>
+<button class="primary-button full-button" onclick="addQuestion()">Save question</button>
+<p class="help">These question records remain local to this browser until a verified question-table integration is added.</p>
+</div>
+<h3 class="section-heading">Saved questions</h3>
+<select id="adminQuestionFilter" onchange="renderAdminQuestions()">
+<option value="all">All divisions</option>
+<option value="freshman">Freshman</option>
+<option value="remedial">Remedial</option>
+</select>
+<div id="adminQuestionList"></div>
+</div>
+
+<div id="adminPapersPanel" style="display:none">
+<h3 class="section-heading">Register a past paper</h3>
+<div class="form-card">
+<div class="field"><label>Division</label>
+<select id="pDivision">
+<option value="freshman">Freshman</option>
+<option value="remedial">Remedial</option>
+</select></div>
+<div class="field"><label>Course</label><select id="pCourse"></select></div>
+<div class="field"><label>Academic year</label><input id="pYear" placeholder="2023/24"></div>
+<div class="field"><label>Exam type / session</label><input id="pType" placeholder="Final examination"></div>
+<div class="field"><label>Paper title</label><input id="pTitle"></div>
+<div class="field"><label>File path or URL</label><input id="pLink" placeholder="https://..."></div>
+<div class="field"><label>Description</label><textarea id="pDescription"></textarea></div>
+<button class="primary-button full-button" onclick="addPaper()">Save paper record</button>
+</div>
+<div id="adminPaperList"></div>
+</div>
+
+<div id="adminMaterialsPanel" style="display:none">
+<h3 class="section-heading">Register a study resource</h3>
+<div class="form-card">
+<div class="field"><label>Division</label>
+<select id="mDivision">
+<option value="freshman">Freshman</option>
+<option value="remedial">Remedial</option>
+</select></div>
+<div class="field"><label>Course</label><select id="mCourse"></select></div>
+<div class="field"><label>Resource title</label><input id="mTitle"></div>
+<div class="field"><label>Resource type</label>
+<select id="mKind"><option>Module</option><option>Lecture note</option><option>Reference</option><option>Other</option></select></div>
+<div class="field"><label>File link</label><input id="mLink" placeholder="https://..."></div>
+<button class="primary-button full-button" onclick="addMaterial()">Save resource record</button>
+<p class="help">These records are stored locally. They are not yet uploaded to Supabase Storage.</p>
+</div>
+<div id="adminMaterialList"></div>
+</div>
+</section>
+
+<div class="footer">Freshman & Remedial © 2026</div>
+</main>
+
+<nav class="bottom-nav">
+<button class="nav-button active" data-page="home" onclick="showPage('home')"><span>⌂</span>Home</button>
+<button class="nav-button" onclick="openDivision('freshman')"><span>🎓</span>Freshman</button>
+<button class="nav-button" onclick="openDivision('remedial')"><span>📚</span>Remedial</button>
+<button class="nav-button" data-page="quizzes" onclick="showPage('quizzes')"><span>✎</span>Practice</button>
+<button class="nav-button" data-page="history" onclick="showPage('history')"><span>◷</span>Results</button>
+<button class="nav-button" onclick="openAdmin()"><span>⚙</span>Admin</button>
+</nav>
+</div>
+
+<script>
+"use strict";
+
+// =====================================
+// 1. SUPABASE CONNECTION
+// =====================================
+
+const SUPABASE_URL = "https://fbubcjkofhxzfwibnubv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_5bitgdiCDi9CfJ3dOrMP3A_Ag-Wva8X";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const DIVISION_IDS = {
+  freshman: "3926d1fe-d2bb-4f84-b4ab-a8e839c55753",
+  remedial: "759bcdf0-c9e3-4786-9069-63e9b6e98ed7"
+};
+
+let sessionUser = null;
+let isAdministrator = false;
+let remoteCourses = [];
+let remotePapers = [];
+
+// =====================================
+// 2. DIVISIONS AND COURSES
+// =====================================
+
+const divisions = {
+freshman:{
+title:"Freshman Courses",
+description:"University freshman academic courses.",
+courses:[
+{name:"Mathematics",icon:"📐",description:"Logic, number systems, functions and geometry."},
+{name:"Physics",icon:"⚛️",description:"Mechanics, measurement and physical principles."},
+{name:"Communicative English",icon:"📝",description:"Grammar and English communication."},
+{name:"Critical Thinking",icon:"🧠",description:"Arguments, reasoning and logical analysis."},
+{name:"Psychology",icon:"🧠",description:"Human behaviour and mental processes."},
+{name:"Geography",icon:"🌍",description:"Geography of Ethiopia and the Horn."}
+]},
+remedial:{
+title:"Remedial Courses",
+description:"Foundational courses for remedial students.",
+courses:[
+{name:"Remedial Mathematics",icon:"➗",description:"Foundational mathematical concepts."},
+{name:"Remedial English",icon:"🔤",description:"Foundational English language skills."}
+]}
+};
+
+// Starter questions are demonstrations, not authentic past-paper records.
+// Replace them with authentic questions supplied by the administrator.
+
+const questionBank = {
+freshman:{
+"Mathematics":[
+{type:"mcq",question:"Which proposition is a tautology?",options:["p ∧ ¬p","p ∨ ¬p","p → ¬p","p ↔ ¬p"],answer:1,explanation:"A proposition or its negation is always true.",source:"Demonstration"},
+{type:"tf",question:"Every integer is a rational number.",options:["True","False"],answer:true,explanation:"Every integer can be written as an integer divided by 1.",source:"Demonstration"}
+],
+"Physics":[
+{type:"mcq",question:"What is the SI unit of force?",options:["Joule","Watt","Newton","Pascal"],answer:2,explanation:"The SI unit of force is the newton.",source:"Demonstration"},
+{type:"tf",question:"Speed is a scalar quantity.",options:["True","False"],answer:true,explanation:"Speed has magnitude but no direction.",source:"Demonstration"}
+],
+"Communicative English":[
+{type:"mcq",question:"Choose the correct sentence.",options:["She have finished her work.","She has finished her work.","She finish her work.","She finishing her work."],answer:1,explanation:"Has is used with third-person singular subjects.",source:"Demonstration"},
+{type:"tf",question:"The past participle of go is gone.",options:["True","False"],answer:true,explanation:"Go, went, gone are the three principal forms.",source:"Demonstration"}
+],
+"Critical Thinking":[
+{type:"mcq",question:"Which of the following is a deductive argument?",options:["An argument claiming its conclusion follows necessarily from its premises.","An argument based only on probability.","A personal opinion.","A question without a conclusion."],answer:0,explanation:"Deductive arguments claim necessary support.",source:"Demonstration"},
+{type:"tf",question:"A valid deductive argument cannot have true premises and a false conclusion.",options:["True","False"],answer:true,explanation:"This is the definition of deductive validity.",source:"Demonstration"}
+],
+"Psychology":[
+{type:"mcq",question:"Who is associated with classical conditioning?",options:["Ivan Pavlov","Jean Piaget","Abraham Maslow","Sigmund Freud"],answer:0,explanation:"Pavlov is known for classical conditioning.",source:"Demonstration"},
+{type:"tf",question:"Psychology studies behaviour and mental processes.",options:["True","False"],answer:true,explanation:"This is a standard definition of psychology.",source:"Demonstration"}
+],
+"Geography":[
+{type:"mcq",question:"Which is the highest mountain in Ethiopia?",options:["Mount Kenya","Ras Dashen","Mount Kilimanjaro","Tullu Dimtu"],answer:1,explanation:"Ras Dashen is Ethiopia's highest mountain.",source:"Demonstration"},
+{type:"tf",question:"The Ethiopian Highlands form an important part of the country's physical geography.",options:["True","False"],answer:true,explanation:"The highlands are a major physical feature.",source:"Demonstration"}
+]
+},
+remedial:{
+"Remedial Mathematics":[
+{type:"mcq",question:"What is 25% of 200?",options:["25","40","50","75"],answer:2,explanation:"25/100 × 200 = 50.",source:"Demonstration"},
+{type:"tf",question:"Every positive integer is a whole number.",options:["True","False"],answer:true,explanation:"Positive integers are included in the whole numbers.",source:"Demonstration"}
+],
+"Remedial English":[
+{type:"mcq",question:"Choose the correct plural of child.",options:["Childs","Children","Childes","Childrens"],answer:1,explanation:"Children is the irregular plural of child.",source:"Demonstration"},
+{type:"tf",question:"An adjective describes a noun.",options:["True","False"],answer:true,explanation:"Adjectives describe or modify nouns.",source:"Demonstration"}
+]
+}
+};
+
+// =====================================
+// 3. LOCAL STORAGE
+// =====================================
+
+const STORAGE_KEYS = {
+questions:"fr_questions_v3",
+papers:"fr_papers_v2",
+materials:"fr_materials_v2",
+history:"examHistory"
+};
+
+function loadArray(key){
+try{
+const value = JSON.parse(localStorage.getItem(key) || "[]");
+return Array.isArray(value) ? value : [];
+}catch(e){return [];}
+}
+
+function saveArray(key,value){
+localStorage.setItem(key,JSON.stringify(value));
+}
+
+let extraQuestions = loadArray(STORAGE_KEYS.questions);
+let papers = loadArray(STORAGE_KEYS.papers);
+let materials = loadArray(STORAGE_KEYS.materials);
+
+let currentDivision = "freshman";
+let currentCourse = null;
+let currentCourseId = null;
+let currentQuestions = [];
+let currentQuestion = 0;
+let answers = [];
+let remainingTime = 300;
+let timerInterval = null;
+let quizStartedAt = null;
+let lastPage = "division";
+let lastResult = null;
+
+// =====================================
+// 4. GENERAL HELPERS
+// =====================================
+
+function escapeHTML(value){
+return String(value ?? "").replace(/[&<>"']/g,char=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[char]));
+}
+
+function allQuestions(division,course){
+return [
+...((questionBank[division] || {})[course] || []),
+...extraQuestions.filter(q=>q.division===division && q.course===course)
+];
+}
+
+function getCourseId(division,courseName){
+const item = remoteCourses.find(c =>
+c.division_id === DIVISION_IDS[division] &&
+(c.name === courseName || c.title === courseName || c.course_name === courseName)
+);
+return item ? item.id : null;
+}
+
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+const page = document.getElementById(id);
+if(!page)return;
+page.classList.add("active");
+
+document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
+const nav = document.querySelector('.nav-button[data-page="'+id+'"]');
+if(nav)nav.classList.add("active");
+
+if(id==="history")renderHistory();
+if(id==="papers")renderStudentResources("papers");
+if(id==="materials")renderStudentResources("materials");
+if(id==="quizzes")renderQuizSubjects();
+
+window.scrollTo(0,0);
+}
+
+function goBack(){
+showPage(lastPage);
+}
+
+// =====================================
+// 5. SUPABASE AUTHENTICATION
+// =====================================
+
+async function refreshAuth(){
+const {data,error} = await db.auth.getSession();
+
+if(error){
+document.getElementById("authStatus").textContent="Connection error";
+return;
+}
+
+sessionUser = data.session ? data.session.user : null;
+isAdministrator = false;
+
+if(sessionUser){
+const {data:adminData,error:adminError} = await db.rpc("is_admin");
+
+if(!adminError){
+isAdministrator = adminData === true;
+}
+
+document.getElementById("authStatus").textContent =
+"Signed in: "+sessionUser.email+
+(isAdministrator?" · Administrator":" · Student");
+
+document.getElementById("accountText").textContent =
+"Signed in as "+sessionUser.email;
+
+}else{
+document.getElementById("authStatus").textContent="Browsing as guest";
+document.getElementById("accountText").textContent="You are browsing as a guest.";
+}
+
+return sessionUser;
+}
+
+async function login(){
+const email = document.getElementById("authEmail").value.trim();
+const password = document.getElementById("authPassword").value;
+
+if(!email || !password){
+alert("Enter your email and password.");
+return;
+}
+
+const {error} = await db.auth.signInWithPassword({email,password});
+
+if(error){
+document.getElementById("authMessage").textContent=error.message;
+return;
+}
+
+await refreshAuth();
+document.getElementById("authMessage").textContent="Login successful.";
+alert("You are now signed in.");
+showPage("home");
+}
+
+async function register(){
+const email = document.getElementById("authEmail").value.trim();
+const password = document.getElementById("authPassword").value;
+
+if(!email || password.length<6){
+alert("Enter a valid email and a password of at least 6 characters.");
+return;
+}
+
+const {data,error} = await db.auth.signUp({email,password});
+
+if(error){
+document.getElementById("authMessage").textContent=error.message;
+return;
+}
+
+document.getElementById("authMessage").textContent =
+data.session
+?"Account created successfully."
+:"Account created. Check your email for confirmation.";
+
+}
+
+async function logout(){
+const {error} = await db.auth.signOut();
+if(error){alert(error.message);return;}
+await refreshAuth();
+showPage("home");
+alert("You have logged out.");
+}
+
+db.auth.onAuthStateChange(async()=>{
+await refreshAuth();
+});
+
+// =====================================
+// 6. LOAD SUPABASE DATA
+// =====================================
+
+async function loadCourses(){
+const {data,error} = await db
+.from("courses")
+.select("*")
+.eq("is_published",true);
+
+if(error){
+console.warn("Courses could not be loaded:",error.message);
+return;
+}
+
+remoteCourses = data || [];
+}
+
+async function loadPapers(){
+const {data,error} = await db
+.from("exam_papers")
+.select("id,division_id,course_id,title,exam_year,exam_session,description,file_path,is_published,created_at")
+.eq("is_published",true)
+.order("created_at",{ascending:false});
+
+if(error){
+console.warn("Past papers could not be loaded:",error.message);
+return;
+}
+
+remotePapers = data || [];
+}
+
+async function loadRemoteData(){
+await Promise.all([loadCourses(),loadPapers()]);
+renderAdmin();
+renderQuizSubjects();
+}
+
+// =====================================
+// 7. DIVISIONS AND COURSES
+// =====================================
+
+function openDivision(type){
+currentDivision = type;
+const d = divisions[type];
+
+document.getElementById("divisionTitle").textContent=d.title;
+document.getElementById("divisionDescription").textContent=d.description;
+
+const box=document.getElementById("divisionCourses");
+box.innerHTML="";
+
+d.courses.forEach(course=>{
+const card=document.createElement("button");
+card.className="course-card";
+
+const icon=document.createElement("div");
+icon.className="course-icon";
+icon.textContent=course.icon;
+
+const title=document.createElement("h4");
+title.textContent=course.name;
+
+const desc=document.createElement("p");
+desc.textContent=course.description;
+
+card.append(icon,title,desc);
+
+card.onclick=()=>openCourse(course);
+box.appendChild(card);
+});
+
+showPage("division");
+}
+
+function openCourse(course){
+lastPage="division";
+currentCourse=course.name;
+currentCourseId=getCourseId(currentDivision,course.name);
+
+document.getElementById("detailTitle").textContent=course.icon+" "+course.name;
+document.getElementById("detailDescription").textContent=course.description;
+
+showPage("courseDetails");
+}
+
+// =====================================
+// 8. QUIZ SUBJECTS
+// =====================================
+
+function renderQuizSubjects(){
+const box=document.getElementById("quizSubjects");
+if(!box)return;
+
+box.innerHTML="";
+
+Object.keys(divisions).forEach(type=>{
+const heading=document.createElement("h3");
+heading.className="section-heading";
+heading.textContent=divisions[type].title;
+box.appendChild(heading);
+
+divisions[type].courses.forEach(course=>{
+const card=document.createElement("div");
+card.className="resource-card";
+
+const title=document.createElement("h4");
+title.textContent=course.icon+" "+course.name;
+
+const count=document.createElement("p");
+count.textContent=allQuestions(type,course.name).length+" available questions";
+
+const btn=document.createElement("button");
+btn.className="primary-button";
+btn.textContent="Start Practice";
+
+btn.onclick=()=>{
+currentDivision=type;
+currentCourse=course.name;
+currentCourseId=getCourseId(type,course.name);
+startQuiz();
+};
+
+card.append(title,count,btn);
+box.appendChild(card);
+});
+});
+}
+
+// =====================================
+// 9. EXAMINATION ENGINE
+// =====================================
+
+function startQuiz(){
+const questions=allQuestions(currentDivision,currentCourse);
+
+if(!questions.length){
+alert("No questions are available for this course yet.");
+return;
+}
+
+if(questions.some(q=>q.answer===undefined || q.answer===null)){
+alert("Some questions have no verified answer key. They cannot be auto-marked.");
+return;
+}
+
+currentQuestions=questions.map(q=>({...q,options:[...q.options]}));
+answers=new Array(currentQuestions.length).fill(null);
+currentQuestion=0;
+remainingTime=300;
+quizStartedAt=new Date().toISOString();
+
+document.getElementById("quizTitle").textContent=currentCourse;
+document.getElementById("totalQuestions").textContent=currentQuestions.length;
+
+showPage("activeQuiz");
+renderQuestion();
+updateTimer();
+
+clearInterval(timerInterval);
+
+timerInterval=setInterval(()=>{
+remainingTime--;
+updateTimer();
+
+if(remainingTime<=0){
+clearInterval(timerInterval);
+submitQuiz(true);
+}
+},1000);
+}
+
+function renderQuestion(){
+const q=currentQuestions[currentQuestion];
+
+document.getElementById("questionNumber").textContent=currentQuestion+1;
+document.getElementById("questionType").textContent=
+q.type==="mcq"?"MULTIPLE CHOICE":"TRUE OR FALSE";
+document.getElementById("questionText").textContent=q.question;
+
+document.getElementById("progressFill").style.width=
+((currentQuestion+1)/currentQuestions.length*100)+"%";
+
+const box=document.getElementById("optionsContainer");
+box.innerHTML="";
+
+q.options.forEach((option,index)=>{
+const btn=document.createElement("button");
+btn.className="option";
+btn.textContent=String.fromCharCode(65+index)+". "+option;
+
+if(answers[currentQuestion]===index)btn.classList.add("selected");
+
+btn.onclick=()=>selectAnswer(index);
+box.appendChild(btn);
+});
+
+renderNumberGrid();
+}
+
+function selectAnswer(index){
+answers[currentQuestion]=index;
+renderQuestion();
+}
+
+function nextQuestion(){
+if(currentQuestion<currentQuestions.length-1){
+currentQuestion++;
+renderQuestion();
+}else{
+alert("You are on the last question. Submit when ready.");
+}
+}
+
+function previousQuestion(){
+if(currentQuestion>0){
+currentQuestion--;
+renderQuestion();
+}
+}
+
+function renderNumberGrid(){
+const box=document.getElementById("numberGrid");
+box.innerHTML="";
+
+currentQuestions.forEach((q,index)=>{
+const btn=document.createElement("button");
+btn.className="number-button";
+btn.textContent=index+1;
+
+if(answers[index]!==null)btn.classList.add("answered");
+if(index===currentQuestion)btn.classList.add("current");
+
+btn.onclick=()=>{
+currentQuestion=index;
+renderQuestion();
+};
+
+box.appendChild(btn);
+});
+}
+
+function updateTimer(){
+document.getElementById("timer").textContent=
+String(Math.floor(remainingTime/60)).padStart(2,"0")+":"+
+String(remainingTime%60).padStart(2,"0");
+}
+
+function confirmExit(){
+if(confirm("Exit this examination? Your current answers will be lost.")){
+clearInterval(timerInterval);
+showPage("quizzes");
+}
+}
+
+function isAnswerCorrect(q,selected){
+if(selected===null)return false;
+return q.type==="mcq"
+? selected===q.answer
+: (selected===0)===q.answer;
+}
+
+// =====================================
+// 10. SAVE EXAM RESULTS
+// =====================================
+
+async function submitQuiz(autoSubmit){
+if(!autoSubmit){
+const unanswered=answers.filter(a=>a===null).length;
+
+if(unanswered>0){
+if(!confirm(unanswered+" questions are unanswered. Submit anyway?"))return;
+}else if(!confirm("Are you sure you want to submit?"))return;
+}
+
+clearInterval(timerInterval);
+
+let correct=0,wrong=0,unanswered=0;
+
+currentQuestions.forEach((q,i)=>{
+if(answers[i]===null)unanswered++;
+else if(isAnswerCorrect(q,answers[i]))correct++;
+else wrong++;
+});
+
+const total=currentQuestions.length;
+const percentage=Math.round(correct/total*100);
+
+lastResult={
+course:currentCourse,
+division:currentDivision,
+correct,wrong,unanswered,total,percentage,
+date:new Date().toLocaleString(),
+questions:currentQuestions,
+answers:[...answers]
+};
+
+document.getElementById("resultScore").textContent=correct+" / "+total;
+document.getElementById("resultPercentage").textContent=percentage+"%";
+document.getElementById("resultMessage").textContent=
+percentage>=70?"Good work! Keep learning.":"Keep practising and improving.";
+
+document.getElementById("resultCorrect").textContent="Correct answers: "+correct;
+document.getElementById("resultWrong").textContent="Incorrect answers: "+wrong;
+document.getElementById("resultUnanswered").textContent="Unanswered: "+unanswered;
+
+const history=loadArray(STORAGE_KEYS.history);
+history.unshift({
+course:currentCourse,division:currentDivision,
+percentage,correct,total,date:lastResult.date
+});
+saveArray(STORAGE_KEYS.history,history.slice(0,50));
+
+// Save authenticated attempts using the confirmed exam_attempts columns.
+if(sessionUser && currentCourseId){
+const {error} = await db.from("exam_attempts").insert({
+student_id:sessionUser.id,
+course_id:currentCourseId,
+division_id:DIVISION_IDS[currentDivision],
+paper_id:null,
+score:correct,
+total_points:total,
+started_at:quizStartedAt,
+submitted_at:new Date().toISOString()
+});
+
+if(error){
+console.warn("Attempt was not saved to Supabase:",error.message);
+}else{
+console.log("Examination attempt saved.");
+}
+}
+
+showPage("results");
+}
+
+// =====================================
+// 11. ANSWER REVIEW
+// =====================================
+
+function showReview(){
+if(!lastResult)return;
+
+const box=document.getElementById("reviewContainer");
+box.innerHTML="";
+
+lastResult.questions.forEach((q,i)=>{
+const card=document.createElement("div");
+card.className="review-item";
+
+const correctIndex=q.type==="mcq"?q.answer:(q.answer?0:1);
+const selected=lastResult.answers[i];
+const correct=isAnswerCorrect(q,selected);
+
+const heading=document.createElement("h4");
+heading.textContent=(i+1)+". "+q.question;
+
+const status=document.createElement("p");
+status.className=correct?"correct":"incorrect";
+status.textContent=correct?"Correct":"Incorrect / Unanswered";
+
+const your=document.createElement("p");
+your.textContent="Your answer: "+
+(selected===null?"Not answered":q.options[selected]);
+
+const key=document.createElement("p");
+key.textContent="Correct answer: "+q.options[correctIndex];
+
+const explanation=document.createElement("p");
+explanation.textContent="Explanation: "+(q.explanation||"No explanation supplied.");
+
+card.append(heading,status,your,key,explanation);
+box.appendChild(card);
+});
+
+showPage("review");
+}
+
+// =====================================
+// 12. HISTORY
+// =====================================
+
+function renderHistory(){
+const box=document.getElementById("historyContainer");
+const history=loadArray(STORAGE_KEYS.history);
+box.innerHTML="";
+
+if(!history.length){
+box.innerHTML='<div class="empty-state">No examinations completed yet.</div>';
+return;
+}
+
+history.forEach(item=>{
+const card=document.createElement("div");
+card.className="resource-card";
+
+const h=document.createElement("h4");
+h.textContent=item.course+" — "+
+(item.division==="freshman"?"Freshman":"Remedial");
+
+const score=document.createElement("p");
+score.textContent="Score: "+item.correct+"/"+item.total+" ("+item.percentage+"%)";
+
+const date=document.createElement("p");
+date.textContent="Date: "+item.date;
+
+card.append(h,score,date);
+box.appendChild(card);
+});
+}
+
+// =====================================
+// 13. ADMINISTRATOR AUTHORIZATION
+// =====================================
+
+async function openAdmin(){
+await refreshAuth();
+
+if(!sessionUser){
+alert("Please log in first.");
+showPage("account");
+return;
+}
+
+if(!isAdministrator){
+alert("Administrator access denied.");
+showPage("home");
+return;
+}
+
+fillCourseSelect("qCourse",document.getElementById("qDivision").value);
+fillCourseSelect("pCourse",document.getElementById("pDivision").value);
+fillCourseSelect("mCourse",document.getElementById("mDivision").value);
+
+await loadPapers();
+renderAdmin();
+showPage("admin");
+}
+
+function showAdminTab(tab){
+document.querySelectorAll(".admin-tabs button").forEach(b=>{
+b.classList.toggle("active",b.dataset.adminTab===tab);
+});
+
+document.getElementById("adminQuestionsPanel").style.display=tab==="questions"?"block":"none";
+document.getElementById("adminPapersPanel").style.display=tab==="papers"?"block":"none";
+document.getElementById("adminMaterialsPanel").style.display=tab==="materials"?"block":"none";
+}
+
+function fillCourseSelect(id,division){
+const select=document.getElementById(id);
+if(!select)return;
+
+select.innerHTML="";
+
+divisions[division].courses.forEach(c=>{
+const option=document.createElement("option");
+option.value=c.name;
+option.textContent=c.name;
+select.appendChild(option);
+});
+}
+
+function refreshAdminCourseOptions(){
+fillCourseSelect("qCourse",document.getElementById("qDivision").value);
+}
+
+// =====================================
+// 14. QUESTION MANAGEMENT
+// =====================================
+
+function renderQuestionFields(){
+const tf=document.getElementById("qType").value==="tf";
+
+document.getElementById("questionOptionFields").style.display=
+tf?"none":"block";
+
+const answer=document.getElementById("qAnswer");
+answer.innerHTML="";
+
+const values=tf
+?[["","Not verified"],["0","True"],["1","False"]]
+:[["","Not verified"],["0","A"],["1","B"],["2","C"],["3","D"]];
+
+values.forEach(v=>{
+const o=document.createElement("option");
+o.value=v[0];
+o.textContent=v[1];
+answer.appendChild(o);
+});
+}
+
+function addQuestion(){
+if(!isAdministrator){
+alert("Administrator access required.");
+return;
+}
+
+const division=document.getElementById("qDivision").value;
+const course=document.getElementById("qCourse").value;
+const type=document.getElementById("qType").value;
+const question=document.getElementById("qText").value.trim();
+
+if(!question){
+alert("Enter the original question wording.");
+return;
+}
+
+let options,answer=null;
+
+if(type==="mcq"){
+const raw=["qA","qB","qC","qD"].map(id=>
+document.getElementById(id).value.trim()
+);
+
+const last=raw.reduce((n,v,i)=>v?i:n,-1);
+
+if(last<1 || raw.slice(0,last+1).some(v=>!v)){
+alert("Enter options consecutively from A.");
+return;
+}
+
+options=raw.slice(0,last+1);
+const a=document.getElementById("qAnswer").value;
+
+if(a!==""){
+answer=Number(a);
+if(answer>=options.length){
+alert("The selected correct answer has no option text.");
+return;
+}
+}
+}else{
+options=["True","False"];
+const a=document.getElementById("qAnswer").value;
+if(a!=="")answer=Number(a)===0;
+}
+
+const item={
+id:"q_"+Date.now(),
+division,course,type,question,options,answer,
+explanation:document.getElementById("qExplanation").value.trim(),
+year:document.getElementById("qYear").value.trim(),
+exam:document.getElementById("qExam").value.trim(),
+topic:document.getElementById("qTopic").value.trim(),
+source:"User-supplied past examination",
+createdAt:new Date().toISOString()
+};
+
+extraQuestions.push(item);
+saveArray(STORAGE_KEYS.questions,extraQuestions);
+
+["qText","qA","qB","qC","qD","qYear","qExam","qTopic","qExplanation"]
+.forEach(id=>document.getElementById(id).value="");
+
+document.getElementById("qAnswer").value="";
+
+renderAdmin();
+renderQuizSubjects();
+alert("Question saved in this browser.");
+}
+
+function renderAdminQuestions(){
+const box=document.getElementById("adminQuestionList");
+box.innerHTML="";
+
+const filter=document.getElementById("adminQuestionFilter").value;
+const list=extraQuestions.filter(q=>filter==="all"||q.division===filter);
+
+if(!list.length){
+box.innerHTML='<div class="empty-state">No administrator-added questions yet.</div>';
+return;
+}
+
+list.slice().reverse().forEach(q=>{
+const card=document.createElement("div");
+card.className="question-admin";
+
+const h=document.createElement("h4");
+h.textContent=(q.division==="freshman"?"Freshman":"Remedial")+" · "+q.course;
+
+const p=document.createElement("p");
+p.textContent=q.question;
+
+const meta=document.createElement("p");
+meta.textContent=[
+q.year,q.exam,q.topic,
+q.answer===null?"Answer not verified":"Answer key recorded"
+].filter(Boolean).join(" · ");
+
+const actions=document.createElement("div");
+actions.className="small-actions";
+
+const del=document.createElement("button");
+del.className="danger-button";
+del.textContent="Delete";
+del.onclick=()=>deleteQuestion(q.id);
+
+actions.appendChild(del);
+card.append(h,p,meta,actions);
+box.appendChild(card);
+});
+}
+
+function deleteQuestion(id){
+if(!isAdministrator)return;
+if(!confirm("Delete this saved question?"))return;
+
+extraQuestions=extraQuestions.filter(q=>q.id!==id);
+saveArray(STORAGE_KEYS.questions,extraQuestions);
+renderAdmin();
+renderQuizSubjects();
+}
+
+// =====================================
+// 15. PAST PAPERS - SUPABASE
+// =====================================
+
+async function addPaper(){
+if(!isAdministrator){
+alert("Administrator access required.");
+return;
+}
+
+const division=document.getElementById("pDivision").value;
+const course=document.getElementById("pCourse").value;
+const courseId=getCourseId(division,course);
+
+if(!courseId){
+alert("The selected course could not be matched to a published Supabase course. No record was saved.");
+return;
+}
+
+const title=document.getElementById("pTitle").value.trim();
+const year=document.getElementById("pYear").value.trim();
+const exam=document.getElementById("pType").value.trim();
+const link=document.getElementById("pLink").value.trim();
+const description=document.getElementById("pDescription").value.trim();
+
+if(!title){
+alert("Enter a paper title.");
+return;
+}
+
+if(link && !/^https?:\/\//i.test(link)){
+alert("Enter a valid HTTP or HTTPS link.");
+return;
+}
+
+const item={
+division_id:DIVISION_IDS[division],
+course_id:courseId,
+title,
+exam_year:year?Number(year):null,
+exam_session:exam,
+description,
+file_path:link||null,
+is_published:true
+};
+
+const {error}=await db.from("exam_papers").insert(item);
+
+if(error){
+alert("Past paper was not saved: "+error.message);
+return;
+}
+
+await loadPapers();
+renderAdmin();
+renderStudentResources("papers");
+
+["pYear","pType","pTitle","pLink","pDescription"].forEach(id=>{
+document.getElementById(id).value="";
+});
+
+alert("Past paper saved to Supabase.");
+}
+
+async function deletePaper(id){
+if(!isAdministrator)return;
+if(!confirm("Delete this past paper?"))return;
+
+const {error}=await db.from("exam_papers").delete().eq("id",id);
+
+if(error){
+alert("Could not delete paper: "+error.message);
+return;
+}
+
+await loadPapers();
+renderAdmin();
+renderStudentResources("papers");
+}
+
+// =====================================
+// 16. STUDY MATERIALS
+// =====================================
+
+function addMaterial(){
+if(!isAdministrator)return;
+
+const item={
+id:"m_"+Date.now(),
+division:document.getElementById("mDivision").value,
+course:document.getElementById("mCourse").value,
+title:document.getElementById("mTitle").value.trim(),
+kind:document.getElementById("mKind").value,
+link:document.getElementById("mLink").value.trim()
+};
+
+if(!item.title){
+alert("Enter a resource title.");
+return;
+}
+
+if(item.link&&!/^https?:\/\//i.test(item.link)){
+alert("Enter a valid HTTP or HTTPS link.");
+return;
+}
+
+materials.push(item);
+saveArray(STORAGE_KEYS.materials,materials);
+
+document.getElementById("mTitle").value="";
+document.getElementById("mLink").value="";
+
+renderAdmin();
+alert("Resource saved locally.");
+}
+
+// =====================================
+// 17. ADMIN DASHBOARD RENDERING
+// =====================================
+
+function renderAdminList(boxId,items,type){
+const box=document.getElementById(boxId);
+box.innerHTML="";
+
+if(!items.length){
+box.innerHTML='<div class="empty-state">No records added yet.</div>';
+return;
+}
+
+items.slice().reverse().forEach(item=>{
+const card=document.createElement("div");
+card.className="question-admin";
+
+const h=document.createElement("h4");
+h.textContent=item.title;
+
+const p=document.createElement("p");
+p.textContent=[
+item.year||"",
+item.exam_session||"",
+item.description||""
+].filter(Boolean).join(" · ");
+
+card.append(h,p);
+
+if(item.file_path){
+const a=document.createElement("a");
+a.href=item.file_path;
+a.target="_blank";
+a.rel="noopener noreferrer";
+a.textContent="Open paper";
+card.appendChild(a);
+}
+
+const del=document.createElement("button");
+del.className="danger-button";
+del.textContent="Delete record";
+
+del.onclick=()=>{
+if(type==="paper")deletePaper(item.id);
+else{
+if(!confirm("Delete this resource?"))return;
+materials=materials.filter(x=>x.id!==item.id);
+saveArray(STORAGE_KEYS.materials,materials);
+renderAdmin();
+}
+};
+
+card.appendChild(del);
+box.appendChild(card);
+});
+}
+
+function renderAdmin(){
+document.getElementById("adminQuestionCount").textContent=extraQuestions.length;
+document.getElementById("adminPaperCount").textContent=remotePapers.length;
+document.getElementById("adminMaterialCount").textContent=materials.length;
+
+renderAdminQuestions();
+renderAdminList("adminPaperList",remotePapers,"paper");
+renderAdminList("adminMaterialList",materials,"material");
+}
+
+// =====================================
+// 18. STUDENT RESOURCE DISPLAY
+// =====================================
+
+function renderStudentResources(type){
+const box=document.getElementById(
+type==="papers"?"papersList":"materialsList"
+);
+box.innerHTML="";
+
+["freshman","remedial"].forEach(div=>{
+const heading=document.createElement("h3");
+heading.className="section-heading";
+heading.textContent=divisions[div].title;
+box.appendChild(heading);
+
+let matching=[];
+
+if(type==="papers"){
+matching=remotePapers.filter(p=>p.division_id===DIVISION_IDS[div]);
+}else{
+matching=materials.filter(m=>m.division===div);
+}
+
+if(!matching.length){
+const empty=document.createElement("div");
+empty.className="empty-state";
+empty.textContent="No "+(type==="papers"?"past papers":"study materials")+" available yet.";
+box.appendChild(empty);
+}
+
+matching.forEach(item=>{
+const card=document.createElement("div");
+card.className="resource-card";
+
+const h=document.createElement("h4");
+h.textContent=item.title;
+
+const p=document.createElement("p");
+
+if(type==="papers"){
+p.textContent=[
+item.exam_year||"",
+item.exam_session||"",
+item.description||""
+].filter(Boolean).join(" · ");
+}else{
+p.textContent=item.course+" · "+item.kind;
+}
+
+card.append(h,p);
+
+const link=type==="papers"?item.file_path:item.link;
+
+if(link){
+const a=document.createElement("a");
+a.href=link;
+a.target="_blank";
+a.rel="noopener noreferrer";
+a.textContent="Open resource";
+card.appendChild(a);
+}
+
+box.appendChild(card);
+});
+});
+}
+
+// =====================================
+// 19. INITIALIZATION
+// =====================================
+
+async function initialize(){
+
+renderQuizSubjects();
+
+refreshAdminCourseOptions();
+
+fillCourseSelect("pCourse","freshman");
+fillCourseSelect("mCourse","freshman");
+
+renderQuestionFields();
+
+document.getElementById("pDivision").addEventListener("change",e=>{
+fillCourseSelect("pCourse",e.target.value);
+});
+
+document.getElementById("mDivision").addEventListener("change",e=>{
+fillCourseSelect("mCourse",e.target.value);
+});
+
+await refreshAuth();
+await loadRemoteData();
+
+showPage("home");
+}
+
+initialize().catch(error=>{
+console.error("Application initialization error:",error);
+document.getElementById("authStatus").textContent="Some services could not be loaded.";
+});
+</script>
+
+</body>
+</html>
