@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -115,6 +114,12 @@ background:white;color:var(--primary);padding:10px 12px;border-radius:8px
 .small-actions button{padding:8px 10px;font-size:12px;margin-top:5px}
 .notice{background:#fff7df;border:1px solid #f0d98b;padding:12px;border-radius:9px;font-size:12px;line-height:1.5;margin-bottom:15px}
 .auth-status{font-size:12px;color:#cbd8eb;margin-top:8px}
+.file-info{background:#eef4ff;border-radius:8px;padding:12px;font-size:12px;color:#31517d;line-height:1.6;margin-top:8px}
+.material-meta{font-size:12px;color:var(--muted);margin:8px 0;line-height:1.6}
+.status-published{color:var(--green);font-weight:bold}
+.status-unpublished{color:var(--red);font-weight:bold}
+.resource-link{display:inline-block;color:var(--accent);font-weight:bold;margin-top:10px;text-decoration:none}
+.upload-progress{font-size:13px;color:var(--primary);margin-top:10px;line-height:1.5}
 @media(min-width:650px){
 .course-grid,.division-grid,.stats-grid{grid-template-columns:repeat(3,1fr)}
 }
@@ -146,7 +151,6 @@ background:white;color:var(--primary);padding:10px 12px;border-radius:8px
 <h3>Freshman</h3>
 <p>University freshman courses and examinations.</p>
 </button>
-
 <button class="division-card remedial" onclick="openDivision('remedial')">
 <div class="division-icon">📚</div>
 <h3>Remedial</h3>
@@ -302,7 +306,7 @@ Administrator access is checked through the existing Supabase is_admin() databas
 <div class="stats-grid">
 <div class="stat-card"><strong id="adminQuestionCount">0</strong><p>Local questions</p></div>
 <div class="stat-card"><strong id="adminPaperCount">0</strong><p>Past papers</p></div>
-<div class="stat-card"><strong id="adminMaterialCount">0</strong><p>Local resources</p></div>
+<div class="stat-card"><strong id="adminMaterialCount">0</strong><p>Supabase materials</p></div>
 </div>
 
 <div class="admin-tabs">
@@ -345,7 +349,7 @@ Administrator access is checked through the existing Supabase is_admin() databas
 </select></div>
 <div class="field"><label>Explanation</label><textarea id="qExplanation"></textarea></div>
 <button class="primary-button full-button" onclick="addQuestion()">Save question</button>
-<p class="help">These question records remain local to this browser until a verified question-table integration is added.</p>
+<p class="help">Question records remain local to this browser until a verified question-table integration is added.</p>
 </div>
 <h3 class="section-heading">Saved questions</h3>
 <select id="adminQuestionFilter" onchange="renderAdminQuestions()">
@@ -375,24 +379,87 @@ Administrator access is checked through the existing Supabase is_admin() databas
 <div id="adminPaperList"></div>
 </div>
 
+<!-- SUPABASE STUDY MATERIALS MANAGEMENT -->
+
 <div id="adminMaterialsPanel" style="display:none">
-<h3 class="section-heading">Register a study resource</h3>
+<h3 class="section-heading">Upload a study resource</h3>
+
+<div class="notice">
+Uploaded files are stored in the academic-resources Supabase Storage bucket. Material information is saved in the study_materials database table.
+</div>
+
 <div class="form-card">
-<div class="field"><label>Division</label>
+
+<div class="field">
+<label>Academic division</label>
 <select id="mDivision">
 <option value="freshman">Freshman</option>
 <option value="remedial">Remedial</option>
-</select></div>
-<div class="field"><label>Course</label><select id="mCourse"></select></div>
-<div class="field"><label>Resource title</label><input id="mTitle"></div>
-<div class="field"><label>Resource type</label>
-<select id="mKind"><option>Module</option><option>Lecture note</option><option>Reference</option><option>Other</option></select></div>
-<div class="field"><label>File link</label><input id="mLink" placeholder="https://..."></div>
-<button class="primary-button full-button" onclick="addMaterial()">Save resource record</button>
-<p class="help">These records are stored locally. They are not yet uploaded to Supabase Storage.</p>
+</select>
 </div>
+
+<div class="field">
+<label>Course</label>
+<select id="mCourse"></select>
+</div>
+
+<div class="field">
+<label>Resource title</label>
+<input id="mTitle" maxlength="200" placeholder="Enter resource title">
+</div>
+
+<div class="field">
+<label>Resource type</label>
+<select id="mKind">
+<option value="Module">Module</option>
+<option value="Lecture note">Lecture note</option>
+<option value="Reference">Reference</option>
+<option value="Other">Other</option>
+</select>
+</div>
+
+<div class="field">
+<label>Chapter / topic (optional)</label>
+<input id="mTopic" maxlength="200" placeholder="e.g. Chapter 1: Introduction">
+</div>
+
+<div class="field">
+<label>Description (optional)</label>
+<textarea id="mDescription" maxlength="2000" placeholder="Describe this resource"></textarea>
+</div>
+
+<div class="field">
+<label>Select resource file</label>
+<input
+id="mFile"
+type="file"
+accept=".pdf,.doc,.docx,.ppt,.pptx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+>
+<div class="file-info">
+Accepted formats: PDF, DOC, DOCX, PPT and PPTX.<br>
+Maximum file size: 25 MB.
+</div>
+</div>
+
+<div class="field">
+<label>
+<input id="mPublished" type="checkbox" checked style="width:auto">
+ Publish immediately for students
+</label>
+</div>
+
+<button id="materialUploadButton" class="primary-button full-button" onclick="addMaterial()">
+Upload and save resource
+</button>
+
+<p id="materialUploadStatus" class="upload-progress" aria-live="polite"></p>
+
+</div>
+
+<h3 class="section-heading">Existing study materials</h3>
 <div id="adminMaterialList"></div>
 </div>
+
 </section>
 
 <div class="footer">Freshman & Remedial © 2026</div>
@@ -406,6 +473,7 @@ Administrator access is checked through the existing Supabase is_admin() databas
 <button class="nav-button" data-page="history" onclick="showPage('history')"><span>◷</span>Results</button>
 <button class="nav-button" onclick="openAdmin()"><span>⚙</span>Admin</button>
 </nav>
+
 </div>
 
 <script>
@@ -418,17 +486,25 @@ Administrator access is checked through the existing Supabase is_admin() databas
 const SUPABASE_URL = "https://fbubcjkofhxzfwibnubv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_5bitgdiCDi9CfJ3dOrMP3A_Ag-Wva8X";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const DIVISION_IDS = {
-  freshman: "3926d1fe-d2bb-4f84-b4ab-a8e839c55753",
-  remedial: "759bcdf0-c9e3-4786-9069-63e9b6e98ed7"
+freshman:"3926d1fe-d2bb-4f84-b4ab-a8e839c55753",
+remedial:"759bcdf0-c9e3-4786-9069-63e9b6e98ed7"
 };
+
+const STORAGE_BUCKET = "academic-resources";
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
+
+const ALLOWED_EXTENSIONS = [
+"pdf","doc","docx","ppt","pptx"
+];
 
 let sessionUser = null;
 let isAdministrator = false;
 let remoteCourses = [];
 let remotePapers = [];
+let remoteMaterials = [];
 
 // =====================================
 // 2. DIVISIONS AND COURSES
@@ -454,9 +530,6 @@ courses:[
 {name:"Remedial English",icon:"🔤",description:"Foundational English language skills."}
 ]}
 };
-
-// Starter questions are demonstrations, not authentic past-paper records.
-// Replace them with authentic questions supplied by the administrator.
 
 const questionBank = {
 freshman:{
@@ -504,14 +577,13 @@ remedial:{
 const STORAGE_KEYS = {
 questions:"fr_questions_v3",
 papers:"fr_papers_v2",
-materials:"fr_materials_v2",
 history:"examHistory"
 };
 
 function loadArray(key){
 try{
-const value = JSON.parse(localStorage.getItem(key) || "[]");
-return Array.isArray(value) ? value : [];
+const value=JSON.parse(localStorage.getItem(key)||"[]");
+return Array.isArray(value)?value:[];
 }catch(e){return [];}
 }
 
@@ -519,55 +591,67 @@ function saveArray(key,value){
 localStorage.setItem(key,JSON.stringify(value));
 }
 
-let extraQuestions = loadArray(STORAGE_KEYS.questions);
-let papers = loadArray(STORAGE_KEYS.papers);
-let materials = loadArray(STORAGE_KEYS.materials);
+let extraQuestions=loadArray(STORAGE_KEYS.questions);
+let papers=loadArray(STORAGE_KEYS.papers);
 
-let currentDivision = "freshman";
-let currentCourse = null;
-let currentCourseId = null;
-let currentQuestions = [];
-let currentQuestion = 0;
-let answers = [];
-let remainingTime = 300;
-let timerInterval = null;
-let quizStartedAt = null;
-let lastPage = "division";
-let lastResult = null;
+let currentDivision="freshman";
+let currentCourse=null;
+let currentCourseId=null;
+let currentQuestions=[];
+let currentQuestion=0;
+let answers=[];
+let remainingTime=300;
+let timerInterval=null;
+let quizStartedAt=null;
+let lastPage="division";
+let lastResult=null;
 
 // =====================================
 // 4. GENERAL HELPERS
 // =====================================
 
 function escapeHTML(value){
-return String(value ?? "").replace(/[&<>"']/g,char=>({
+return String(value??"").replace(/[&<>"']/g,char=>({
 "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[char]));
 }
 
 function allQuestions(division,course){
 return [
-...((questionBank[division] || {})[course] || []),
-...extraQuestions.filter(q=>q.division===division && q.course===course)
+...((questionBank[division]||{})[course]||[]),
+...extraQuestions.filter(q=>q.division===division&&q.course===course)
 ];
 }
 
 function getCourseId(division,courseName){
-const item = remoteCourses.find(c =>
-c.division_id === DIVISION_IDS[division] &&
-(c.name === courseName || c.title === courseName || c.course_name === courseName)
+const item=remoteCourses.find(c=>
+c.division_id===DIVISION_IDS[division]&&
+(c.name===courseName||c.title===courseName||c.course_name===courseName)
 );
-return item ? item.id : null;
+return item?item.id:null;
+}
+
+function getCourseName(courseId){
+const course=remoteCourses.find(c=>c.id===courseId);
+return course?(course.name||course.title||course.course_name):"Course";
+}
+
+function getDivisionName(id){
+return id===DIVISION_IDS.freshman?"Freshman":
+id===DIVISION_IDS.remedial?"Remedial":"Unknown division";
 }
 
 function showPage(id){
 document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-const page = document.getElementById(id);
+
+const page=document.getElementById(id);
 if(!page)return;
+
 page.classList.add("active");
 
 document.querySelectorAll(".nav-button").forEach(b=>b.classList.remove("active"));
-const nav = document.querySelector('.nav-button[data-page="'+id+'"]');
+
+const nav=document.querySelector('.nav-button[data-page="'+id+'"]');
 if(nav)nav.classList.add("active");
 
 if(id==="history")renderHistory();
@@ -583,32 +667,30 @@ showPage(lastPage);
 }
 
 // =====================================
-// 5. SUPABASE AUTHENTICATION
+// 5. AUTHENTICATION
 // =====================================
 
 async function refreshAuth(){
-const {data,error} = await db.auth.getSession();
+const {data,error}=await db.auth.getSession();
 
 if(error){
 document.getElementById("authStatus").textContent="Connection error";
 return;
 }
 
-sessionUser = data.session ? data.session.user : null;
-isAdministrator = false;
+sessionUser=data.session?data.session.user:null;
+isAdministrator=false;
 
 if(sessionUser){
-const {data:adminData,error:adminError} = await db.rpc("is_admin");
+const {data:adminData,error:adminError}=await db.rpc("is_admin");
 
-if(!adminError){
-isAdministrator = adminData === true;
-}
+if(!adminError)isAdministrator=adminData===true;
 
-document.getElementById("authStatus").textContent =
+document.getElementById("authStatus").textContent=
 "Signed in: "+sessionUser.email+
 (isAdministrator?" · Administrator":" · Student");
 
-document.getElementById("accountText").textContent =
+document.getElementById("accountText").textContent=
 "Signed in as "+sessionUser.email;
 
 }else{
@@ -620,18 +702,18 @@ return sessionUser;
 }
 
 async function login(){
-const email = document.getElementById("authEmail").value.trim();
-const password = document.getElementById("authPassword").value;
-const message = document.getElementById("authMessage");
+const email=document.getElementById("authEmail").value.trim();
+const password=document.getElementById("authPassword").value;
+const message=document.getElementById("authMessage");
 
-if(!email || !password){
+if(!email||!password){
 message.textContent="Enter your email and password.";
 return;
 }
 
 message.textContent="Signing in...";
 
-const {error} = await db.auth.signInWithPassword({email,password});
+const {error}=await db.auth.signInWithPassword({email,password});
 
 if(error){
 message.textContent=error.message;
@@ -639,38 +721,36 @@ return;
 }
 
 await refreshAuth();
+await loadMaterials(false);
+
 message.textContent="Login successful.";
 alert("You are now signed in.");
 showPage("home");
 }
 
 async function register(){
-const email = document.getElementById("authEmail").value.trim();
-const password = document.getElementById("authPassword").value;
-const message = document.getElementById("authMessage");
+const email=document.getElementById("authEmail").value.trim();
+const password=document.getElementById("authPassword").value;
+const message=document.getElementById("authMessage");
 
-if(!email || !password){
+if(!email||!password){
 message.textContent="Enter your email and password.";
 return;
 }
 
-if(password.length < 6){
+if(password.length<6){
 message.textContent="Password must contain at least 6 characters.";
 return;
 }
 
 message.textContent="Creating your account...";
 
-// Redirect to the actual GitHub Pages project folder.
-const redirectURL = window.location.origin + window.location.pathname;
+const redirectURL=window.location.origin+window.location.pathname;
 
 try{
-const {data,error} = await db.auth.signUp({
-email,
-password,
-options:{
-emailRedirectTo:redirectURL
-}
+const {data,error}=await db.auth.signUp({
+email,password,
+options:{emailRedirectTo:redirectURL}
 });
 
 if(error){
@@ -682,20 +762,21 @@ if(data.session){
 message.textContent="Account created successfully. You are signed in.";
 await refreshAuth();
 }else{
-message.textContent=
-"Account created. Check your email and click the confirmation link to activate your account.";
+message.textContent="Account created. Check your email and click the confirmation link to activate your account.";
 }
 
 }catch(error){
-console.error("Registration error:",error);
-message.textContent="Registration failed. Please check your connection and try again.";
+console.error(error);
+message.textContent="Registration failed. Please try again.";
 }
 }
 
 async function logout(){
-const {error} = await db.auth.signOut();
+const {error}=await db.auth.signOut();
 if(error){alert(error.message);return;}
+
 await refreshAuth();
+await loadMaterials(false);
 showPage("home");
 alert("You have logged out.");
 }
@@ -709,7 +790,7 @@ await refreshAuth();
 // =====================================
 
 async function loadCourses(){
-const {data,error} = await db
+const {data,error}=await db
 .from("courses")
 .select("*")
 .eq("is_published",true);
@@ -719,11 +800,11 @@ console.warn("Courses could not be loaded:",error.message);
 return;
 }
 
-remoteCourses = data || [];
+remoteCourses=data||[];
 }
 
 async function loadPapers(){
-const {data,error} = await db
+const {data,error}=await db
 .from("exam_papers")
 .select("id,division_id,course_id,title,exam_year,exam_session,description,file_path,is_published,created_at")
 .eq("is_published",true)
@@ -734,22 +815,88 @@ console.warn("Past papers could not be loaded:",error.message);
 return;
 }
 
-remotePapers = data || [];
+remotePapers=data||[];
 }
 
+// =====================================
+// 7. SUPABASE STUDY MATERIALS
+// =====================================
+
+// Students receive published records only.
+// Administrators can retrieve all records after authorization.
+
+async function loadMaterials(adminMode=false){
+
+if(adminMode && (!sessionUser||!isAdministrator)){
+return;
+}
+
+let query=db
+.from("study_materials")
+.select("id,division_id,course_id,title,description,material_type,file_path,topic,is_published,created_at")
+.order("created_at",{ascending:false});
+
+if(!adminMode){
+query=query.eq("is_published",true);
+}
+
+const {data,error}=await query;
+
+if(error){
+console.error("Materials loading error:",error.message);
+return;
+}
+
+remoteMaterials=data||[];
+
+renderStudentResources("materials");
+
+if(adminMode)renderAdminMaterials();
+}
+
+// Convert stored Storage paths to public URLs.
+// Existing HTTP/HTTPS URLs are also supported.
+
+function getMaterialURL(filePath){
+
+if(!filePath)return null;
+
+if(/^https?:\/\//i.test(filePath)){
+return filePath;
+}
+
+const {data}=db.storage
+.from(STORAGE_BUCKET)
+.getPublicUrl(filePath);
+
+return data.publicUrl;
+}
+
+// =====================================
+// 8. LOAD ALL REMOTE DATA
+// =====================================
+
 async function loadRemoteData(){
-await Promise.all([loadCourses(),loadPapers()]);
+
+await Promise.all([
+loadCourses(),
+loadPapers()
+]);
+
+await loadMaterials(false);
+
 renderAdmin();
 renderQuizSubjects();
 }
 
 // =====================================
-// 7. DIVISIONS AND COURSES
+// 9. DIVISIONS AND COURSES
 // =====================================
 
 function openDivision(type){
-currentDivision = type;
-const d = divisions[type];
+
+currentDivision=type;
+const d=divisions[type];
 
 document.getElementById("divisionTitle").textContent=d.title;
 document.getElementById("divisionDescription").textContent=d.description;
@@ -758,6 +905,7 @@ const box=document.getElementById("divisionCourses");
 box.innerHTML="";
 
 d.courses.forEach(course=>{
+
 const card=document.createElement("button");
 card.className="course-card";
 
@@ -774,6 +922,7 @@ desc.textContent=course.description;
 card.append(icon,title,desc);
 
 card.onclick=()=>openCourse(course);
+
 box.appendChild(card);
 });
 
@@ -781,6 +930,7 @@ showPage("division");
 }
 
 function openCourse(course){
+
 lastPage="division";
 currentCourse=course.name;
 currentCourseId=getCourseId(currentDivision,course.name);
@@ -792,22 +942,25 @@ showPage("courseDetails");
 }
 
 // =====================================
-// 8. QUIZ SUBJECTS
+// 10. QUIZ SUBJECTS
 // =====================================
 
 function renderQuizSubjects(){
+
 const box=document.getElementById("quizSubjects");
 if(!box)return;
 
 box.innerHTML="";
 
 Object.keys(divisions).forEach(type=>{
+
 const heading=document.createElement("h3");
 heading.className="section-heading";
 heading.textContent=divisions[type].title;
 box.appendChild(heading);
 
 divisions[type].courses.forEach(course=>{
+
 const card=document.createElement("div");
 card.className="resource-card";
 
@@ -835,10 +988,11 @@ box.appendChild(card);
 }
 
 // =====================================
-// 9. EXAMINATION ENGINE
+// 11. EXAMINATION ENGINE
 // =====================================
 
 function startQuiz(){
+
 const questions=allQuestions(currentDivision,currentCourse);
 
 if(!questions.length){
@@ -846,7 +1000,7 @@ alert("No questions are available for this course yet.");
 return;
 }
 
-if(questions.some(q=>q.answer===undefined || q.answer===null)){
+if(questions.some(q=>q.answer===undefined||q.answer===null)){
 alert("Some questions have no verified answer key. They cannot be auto-marked.");
 return;
 }
@@ -878,11 +1032,13 @@ submitQuiz(true);
 }
 
 function renderQuestion(){
+
 const q=currentQuestions[currentQuestion];
 
 document.getElementById("questionNumber").textContent=currentQuestion+1;
 document.getElementById("questionType").textContent=
 q.type==="mcq"?"MULTIPLE CHOICE":"TRUE OR FALSE";
+
 document.getElementById("questionText").textContent=q.question;
 
 document.getElementById("progressFill").style.width=
@@ -892,6 +1048,7 @@ const box=document.getElementById("optionsContainer");
 box.innerHTML="";
 
 q.options.forEach((option,index)=>{
+
 const btn=document.createElement("button");
 btn.className="option";
 btn.textContent=String.fromCharCode(65+index)+". "+option;
@@ -899,6 +1056,7 @@ btn.textContent=String.fromCharCode(65+index)+". "+option;
 if(answers[currentQuestion]===index)btn.classList.add("selected");
 
 btn.onclick=()=>selectAnswer(index);
+
 box.appendChild(btn);
 });
 
@@ -927,10 +1085,12 @@ renderQuestion();
 }
 
 function renderNumberGrid(){
+
 const box=document.getElementById("numberGrid");
 box.innerHTML="";
 
 currentQuestions.forEach((q,index)=>{
+
 const btn=document.createElement("button");
 btn.className="number-button";
 btn.textContent=index+1;
@@ -948,12 +1108,14 @@ box.appendChild(btn);
 }
 
 function updateTimer(){
+
 document.getElementById("timer").textContent=
 String(Math.floor(remainingTime/60)).padStart(2,"0")+":"+
 String(remainingTime%60).padStart(2,"0");
 }
 
 function confirmExit(){
+
 if(confirm("Exit this examination? Your current answers will be lost.")){
 clearInterval(timerInterval);
 showPage("quizzes");
@@ -961,18 +1123,22 @@ showPage("quizzes");
 }
 
 function isAnswerCorrect(q,selected){
+
 if(selected===null)return false;
+
 return q.type==="mcq"
-? selected===q.answer
-: (selected===0)===q.answer;
+?selected===q.answer
+:(selected===0)===q.answer;
 }
 
 // =====================================
-// 10. SAVE EXAM RESULTS
+// 12. EXAMINATION RESULTS
 // =====================================
 
 async function submitQuiz(autoSubmit){
+
 if(!autoSubmit){
+
 const unanswered=answers.filter(a=>a===null).length;
 
 if(unanswered>0){
@@ -1004,6 +1170,7 @@ answers:[...answers]
 
 document.getElementById("resultScore").textContent=correct+" / "+total;
 document.getElementById("resultPercentage").textContent=percentage+"%";
+
 document.getElementById("resultMessage").textContent=
 percentage>=70?"Good work! Keep learning.":"Keep practising and improving.";
 
@@ -1012,15 +1179,19 @@ document.getElementById("resultWrong").textContent="Incorrect answers: "+wrong;
 document.getElementById("resultUnanswered").textContent="Unanswered: "+unanswered;
 
 const history=loadArray(STORAGE_KEYS.history);
+
 history.unshift({
-course:currentCourse,division:currentDivision,
-percentage,correct,total,date:lastResult.date
+course:currentCourse,
+division:currentDivision,
+percentage,correct,total,
+date:lastResult.date
 });
+
 saveArray(STORAGE_KEYS.history,history.slice(0,50));
 
-// Save authenticated attempts using the existing exam_attempts table.
-if(sessionUser && currentCourseId){
-const {error} = await db.from("exam_attempts").insert({
+if(sessionUser&&currentCourseId){
+
+const {error}=await db.from("exam_attempts").insert({
 student_id:sessionUser.id,
 course_id:currentCourseId,
 division_id:DIVISION_IDS[currentDivision],
@@ -1031,27 +1202,25 @@ started_at:quizStartedAt,
 submitted_at:new Date().toISOString()
 });
 
-if(error){
-console.warn("Attempt was not saved to Supabase:",error.message);
-}else{
-console.log("Examination attempt saved.");
-}
+if(error)console.warn("Attempt was not saved:",error.message);
 }
 
 showPage("results");
 }
 
 // =====================================
-// 11. ANSWER REVIEW
+// 13. ANSWER REVIEW
 // =====================================
 
 function showReview(){
+
 if(!lastResult)return;
 
 const box=document.getElementById("reviewContainer");
 box.innerHTML="";
 
 lastResult.questions.forEach((q,i)=>{
+
 const card=document.createElement("div");
 card.className="review-item";
 
@@ -1084,12 +1253,14 @@ showPage("review");
 }
 
 // =====================================
-// 12. HISTORY
+// 14. HISTORY
 // =====================================
 
 function renderHistory(){
+
 const box=document.getElementById("historyContainer");
 const history=loadArray(STORAGE_KEYS.history);
+
 box.innerHTML="";
 
 if(!history.length){
@@ -1098,6 +1269,7 @@ return;
 }
 
 history.forEach(item=>{
+
 const card=document.createElement("div");
 card.className="resource-card";
 
@@ -1117,10 +1289,11 @@ box.appendChild(card);
 }
 
 // =====================================
-// 13. ADMINISTRATOR AUTHORIZATION
+// 15. ADMINISTRATOR AUTHORIZATION
 // =====================================
 
 async function openAdmin(){
+
 await refreshAuth();
 
 if(!sessionUser){
@@ -1139,12 +1312,17 @@ fillCourseSelect("qCourse",document.getElementById("qDivision").value);
 fillCourseSelect("pCourse",document.getElementById("pDivision").value);
 fillCourseSelect("mCourse",document.getElementById("mDivision").value);
 
-await loadPapers();
+await Promise.all([
+loadPapers(),
+loadMaterials(true)
+]);
+
 renderAdmin();
 showPage("admin");
 }
 
 function showAdminTab(tab){
+
 document.querySelectorAll(".admin-tabs button").forEach(b=>{
 b.classList.toggle("active",b.dataset.adminTab===tab);
 });
@@ -1152,18 +1330,23 @@ b.classList.toggle("active",b.dataset.adminTab===tab);
 document.getElementById("adminQuestionsPanel").style.display=tab==="questions"?"block":"none";
 document.getElementById("adminPapersPanel").style.display=tab==="papers"?"block":"none";
 document.getElementById("adminMaterialsPanel").style.display=tab==="materials"?"block":"none";
+
+if(tab==="materials")loadMaterials(true);
 }
 
 function fillCourseSelect(id,division){
+
 const select=document.getElementById(id);
 if(!select)return;
 
 select.innerHTML="";
 
 divisions[division].courses.forEach(c=>{
+
 const option=document.createElement("option");
 option.value=c.name;
 option.textContent=c.name;
+
 select.appendChild(option);
 });
 }
@@ -1173,10 +1356,11 @@ fillCourseSelect("qCourse",document.getElementById("qDivision").value);
 }
 
 // =====================================
-// 14. QUESTION MANAGEMENT
+// 16. QUESTION MANAGEMENT
 // =====================================
 
 function renderQuestionFields(){
+
 const tf=document.getElementById("qType").value==="tf";
 
 document.getElementById("questionOptionFields").style.display=
@@ -1198,6 +1382,7 @@ answer.appendChild(o);
 }
 
 function addQuestion(){
+
 if(!isAdministrator){
 alert("Administrator access required.");
 return;
@@ -1216,18 +1401,20 @@ return;
 let options,answer=null;
 
 if(type==="mcq"){
+
 const raw=["qA","qB","qC","qD"].map(id=>
 document.getElementById(id).value.trim()
 );
 
 const last=raw.reduce((n,v,i)=>v?i:n,-1);
 
-if(last<1 || raw.slice(0,last+1).some(v=>!v)){
+if(last<1||raw.slice(0,last+1).some(v=>!v)){
 alert("Enter options consecutively from A.");
 return;
 }
 
 options=raw.slice(0,last+1);
+
 const a=document.getElementById("qAnswer").value;
 
 if(a!==""){
@@ -1237,8 +1424,11 @@ alert("The selected correct answer has no option text.");
 return;
 }
 }
+
 }else{
+
 options=["True","False"];
+
 const a=document.getElementById("qAnswer").value;
 if(a!=="")answer=Number(a)===0;
 }
@@ -1264,15 +1454,20 @@ document.getElementById("qAnswer").value="";
 
 renderAdmin();
 renderQuizSubjects();
+
 alert("Question saved in this browser.");
 }
 
 function renderAdminQuestions(){
+
 const box=document.getElementById("adminQuestionList");
 box.innerHTML="";
 
 const filter=document.getElementById("adminQuestionFilter").value;
-const list=extraQuestions.filter(q=>filter==="all"||q.division===filter);
+
+const list=extraQuestions.filter(q=>
+filter==="all"||q.division===filter
+);
 
 if(!list.length){
 box.innerHTML='<div class="empty-state">No administrator-added questions yet.</div>';
@@ -1280,6 +1475,7 @@ return;
 }
 
 list.slice().reverse().forEach(q=>{
+
 const card=document.createElement("div");
 card.className="question-admin";
 
@@ -1295,35 +1491,35 @@ q.year,q.exam,q.topic,
 q.answer===null?"Answer not verified":"Answer key recorded"
 ].filter(Boolean).join(" · ");
 
-const actions=document.createElement("div");
-actions.className="small-actions";
-
 const del=document.createElement("button");
 del.className="danger-button";
 del.textContent="Delete";
 del.onclick=()=>deleteQuestion(q.id);
 
-actions.appendChild(del);
-card.append(h,p,meta,actions);
+card.append(h,p,meta,del);
 box.appendChild(card);
 });
 }
 
 function deleteQuestion(id){
+
 if(!isAdministrator)return;
 if(!confirm("Delete this saved question?"))return;
 
 extraQuestions=extraQuestions.filter(q=>q.id!==id);
+
 saveArray(STORAGE_KEYS.questions,extraQuestions);
+
 renderAdmin();
 renderQuizSubjects();
 }
 
 // =====================================
-// 15. PAST PAPERS - SUPABASE
+// 17. PAST PAPERS
 // =====================================
 
 async function addPaper(){
+
 if(!isAdministrator){
 alert("Administrator access required.");
 return;
@@ -1334,7 +1530,7 @@ const course=document.getElementById("pCourse").value;
 const courseId=getCourseId(division,course);
 
 if(!courseId){
-alert("The selected course could not be matched to a published Supabase course. No record was saved.");
+alert("The selected course could not be matched to a published Supabase course.");
 return;
 }
 
@@ -1349,7 +1545,7 @@ alert("Enter a paper title.");
 return;
 }
 
-if(link && !/^https?:\/\//i.test(link)){
+if(link&&!/^https?:\/\//i.test(link)){
 alert("Enter a valid HTTP or HTTPS link.");
 return;
 }
@@ -1384,6 +1580,7 @@ alert("Past paper saved to Supabase.");
 }
 
 async function deletePaper(id){
+
 if(!isAdministrator)return;
 if(!confirm("Delete this past paper?"))return;
 
@@ -1400,46 +1597,369 @@ renderStudentResources("papers");
 }
 
 // =====================================
-// 16. STUDY MATERIALS
+// 18. ACTUAL STUDY MATERIAL UPLOAD
 // =====================================
 
-function addMaterial(){
-if(!isAdministrator)return;
+async function addMaterial(){
 
-const item={
-id:"m_"+Date.now(),
-division:document.getElementById("mDivision").value,
-course:document.getElementById("mCourse").value,
-title:document.getElementById("mTitle").value.trim(),
-kind:document.getElementById("mKind").value,
-link:document.getElementById("mLink").value.trim()
-};
+if(!sessionUser||!isAdministrator){
+alert("Administrator access required.");
+return;
+}
 
-if(!item.title){
+const button=document.getElementById("materialUploadButton");
+const status=document.getElementById("materialUploadStatus");
+
+if(button.disabled)return;
+
+const division=document.getElementById("mDivision").value;
+const course=document.getElementById("mCourse").value;
+const courseId=getCourseId(division,course);
+
+const title=document.getElementById("mTitle").value.trim();
+const kind=document.getElementById("mKind").value;
+const topic=document.getElementById("mTopic").value.trim();
+const description=document.getElementById("mDescription").value.trim();
+const file=document.getElementById("mFile").files[0];
+const published=document.getElementById("mPublished").checked;
+
+if(!courseId){
+alert("The selected course could not be matched to a published Supabase course.");
+return;
+}
+
+if(!title){
 alert("Enter a resource title.");
 return;
 }
 
-if(item.link&&!/^https?:\/\//i.test(item.link)){
-alert("Enter a valid HTTP or HTTPS link.");
+if(!file){
+alert("Select a file to upload.");
 return;
 }
 
-materials.push(item);
-saveArray(STORAGE_KEYS.materials,materials);
+if(file.size===0){
+alert("The selected file is empty.");
+return;
+}
+
+if(file.size>MAX_FILE_SIZE){
+alert("The file exceeds the 25 MB limit.");
+return;
+}
+
+const extension=file.name.split(".").pop().toLowerCase();
+
+if(!ALLOWED_EXTENSIONS.includes(extension)){
+alert("Unsupported file format. Select PDF, DOC, DOCX, PPT or PPTX.");
+return;
+}
+
+// Create a unique path for each uploaded file.
+
+const safeName=file.name
+.normalize("NFKD")
+.replace(/[^a-zA-Z0-9._-]/g,"_")
+.slice(-120);
+
+const uniqueId=window.crypto&&crypto.randomUUID
+?crypto.randomUUID()
+:Date.now()+"_"+Math.random().toString(36).slice(2);
+
+const filePath=
+division+"/"+courseId+"/"+uniqueId+"_"+safeName;
+
+button.disabled=true;
+button.textContent="Uploading...";
+status.textContent="Uploading file to Supabase Storage...";
+
+let uploaded=false;
+
+try{
+
+// Step 1: Upload the actual file.
+
+const {data:uploadData,error:uploadError}=await db.storage
+.from(STORAGE_BUCKET)
+.upload(filePath,file,{
+cacheControl:"3600",
+upsert:false,
+contentType:file.type||"application/octet-stream"
+});
+
+if(uploadError){
+throw new Error("Storage upload failed: "+uploadError.message);
+}
+
+uploaded=true;
+
+status.textContent="File uploaded. Saving material information...";
+
+// Step 2: Insert the material record.
+
+const materialRecord={
+division_id:DIVISION_IDS[division],
+course_id:courseId,
+title:title,
+description:description||null,
+material_type:kind,
+file_path:filePath,
+topic:topic||null,
+is_published:published
+};
+
+const {data:insertData,error:insertError}=await db
+.from("study_materials")
+.insert(materialRecord)
+.select("id")
+.single();
+
+if(insertError){
+
+// Avoid leaving an orphaned file if database insertion fails.
+
+const {error:cleanupError}=await db.storage
+.from(STORAGE_BUCKET)
+.remove([filePath]);
+
+uploaded=false;
+
+if(cleanupError){
+console.error("Orphan cleanup failed:",cleanupError.message);
+}
+
+throw new Error("Database save failed: "+insertError.message);
+}
+
+status.textContent="Resource successfully uploaded and registered.";
 
 document.getElementById("mTitle").value="";
-document.getElementById("mLink").value="";
+document.getElementById("mTopic").value="";
+document.getElementById("mDescription").value="";
+document.getElementById("mFile").value="";
+document.getElementById("mPublished").checked=true;
 
-renderAdmin();
-alert("Resource saved locally.");
+await loadMaterials(true);
+
+alert(
+"Study material successfully uploaded!\n\n"+
+"Title: "+title+"\n"+
+"Division: "+division+"\n"+
+"Course: "+course+"\n"+
+"Publication: "+(published?"Published":"Unpublished")
+);
+
+}catch(error){
+
+console.error("Material upload error:",error);
+
+status.textContent=error.message;
+
+alert(error.message);
+
+}finally{
+
+button.disabled=false;
+button.textContent="Upload and save resource";
+
+}
 }
 
 // =====================================
-// 17. ADMIN DASHBOARD RENDERING
+// 19. DELETE MATERIAL AND STORAGE FILE
+// =====================================
+
+async function deleteMaterial(id){
+
+if(!sessionUser||!isAdministrator){
+alert("Administrator access required.");
+return;
+}
+
+const material=remoteMaterials.find(m=>m.id===id);
+
+if(!material){
+alert("Material record not found. Refresh the dashboard.");
+return;
+}
+
+if(!confirm(
+"Delete this study material?\n\n"+
+material.title+
+"\n\nThe database record and associated Storage file will be deleted."
+))return;
+
+// Delete database record first.
+// If database deletion fails, retain the file.
+
+const {error:deleteError}=await db
+.from("study_materials")
+.delete()
+.eq("id",id);
+
+if(deleteError){
+alert("Could not delete material record: "+deleteError.message);
+return;
+}
+
+// Remove the associated file from Storage.
+
+let storageMessage="";
+
+if(material.file_path){
+
+if(/^https?:\/\//i.test(material.file_path)){
+storageMessage="The database record was deleted. The external file was not removed.";
+}else{
+
+const {error:storageError}=await db.storage
+.from(STORAGE_BUCKET)
+.remove([material.file_path]);
+
+if(storageError){
+console.error("Storage deletion error:",storageError.message);
+storageMessage=
+"The database record was deleted, but Storage cleanup failed: "+
+storageError.message;
+}else{
+storageMessage="The database record and Storage file were deleted.";
+}
+}
+
+}else{
+storageMessage="The database record was deleted.";
+}
+
+await loadMaterials(true);
+renderAdmin();
+
+alert(storageMessage);
+}
+
+// =====================================
+// 20. PUBLISH / UNPUBLISH MATERIAL
+// =====================================
+
+async function toggleMaterialPublication(id,currentStatus){
+
+if(!sessionUser||!isAdministrator)return;
+
+const newStatus=!currentStatus;
+
+const {error}=await db
+.from("study_materials")
+.update({is_published:newStatus})
+.eq("id",id);
+
+if(error){
+alert("Could not update publication status: "+error.message);
+return;
+}
+
+await loadMaterials(true);
+
+alert(newStatus
+?"Material published for students."
+:"Material unpublished.");
+}
+
+// =====================================
+// 21. ADMIN MATERIAL DISPLAY
+// =====================================
+
+function renderAdminMaterials(){
+
+const box=document.getElementById("adminMaterialList");
+if(!box)return;
+
+box.innerHTML="";
+
+if(!remoteMaterials.length){
+box.innerHTML='<div class="empty-state">No study materials have been uploaded yet.</div>';
+return;
+}
+
+remoteMaterials.forEach(item=>{
+
+const card=document.createElement("div");
+card.className="question-admin";
+
+const h=document.createElement("h4");
+h.textContent=item.title;
+
+const p=document.createElement("p");
+p.textContent=getDivisionName(item.division_id)+
+" · "+getCourseName(item.course_id);
+
+const meta=document.createElement("p");
+meta.className="material-meta";
+
+meta.textContent=[
+item.material_type,
+item.topic||"",
+item.created_at?new Date(item.created_at).toLocaleDateString():""
+].filter(Boolean).join(" · ");
+
+const description=document.createElement("p");
+description.textContent=item.description||"No description provided.";
+
+const status=document.createElement("p");
+status.className=item.is_published
+?"status-published"
+:"status-unpublished";
+
+status.textContent=item.is_published
+?"Published"
+:"Unpublished";
+
+card.append(h,p,meta,description,status);
+
+const url=getMaterialURL(item.file_path);
+
+if(url){
+
+const link=document.createElement("a");
+link.href=url;
+link.target="_blank";
+link.rel="noopener noreferrer";
+link.className="resource-link";
+link.textContent="Open uploaded file";
+
+card.appendChild(link);
+}
+
+const actions=document.createElement("div");
+actions.className="small-actions";
+
+const publish=document.createElement("button");
+
+publish.className="secondary-button";
+publish.textContent=item.is_published?"Unpublish":"Publish";
+
+publish.onclick=()=>toggleMaterialPublication(
+item.id,item.is_published
+);
+
+const del=document.createElement("button");
+
+del.className="danger-button";
+del.textContent="Delete material";
+
+del.onclick=()=>deleteMaterial(item.id);
+
+actions.append(publish,del);
+card.appendChild(actions);
+
+box.appendChild(card);
+});
+}
+
+// =====================================
+// 22. ADMIN DASHBOARD RENDERING
 // =====================================
 
 function renderAdminList(boxId,items,type){
+
 const box=document.getElementById(boxId);
 box.innerHTML="";
 
@@ -1449,6 +1969,7 @@ return;
 }
 
 items.slice().reverse().forEach(item=>{
+
 const card=document.createElement("div");
 card.className="question-admin";
 
@@ -1456,6 +1977,7 @@ const h=document.createElement("h4");
 h.textContent=item.title;
 
 const p=document.createElement("p");
+
 p.textContent=[
 item.year||"",
 item.exam_session||"",
@@ -1465,11 +1987,13 @@ item.description||""
 card.append(h,p);
 
 if(item.file_path){
+
 const a=document.createElement("a");
 a.href=item.file_path;
 a.target="_blank";
 a.rel="noopener noreferrer";
 a.textContent="Open paper";
+
 card.appendChild(a);
 }
 
@@ -1478,12 +2002,9 @@ del.className="danger-button";
 del.textContent="Delete record";
 
 del.onclick=()=>{
-if(type==="paper")deletePaper(item.id);
-else{
-if(!confirm("Delete this resource?"))return;
-materials=materials.filter(x=>x.id!==item.id);
-saveArray(STORAGE_KEYS.materials,materials);
-renderAdmin();
+
+if(type==="paper"){
+deletePaper(item.id);
 }
 };
 
@@ -1493,47 +2014,67 @@ box.appendChild(card);
 }
 
 function renderAdmin(){
+
 document.getElementById("adminQuestionCount").textContent=extraQuestions.length;
 document.getElementById("adminPaperCount").textContent=remotePapers.length;
-document.getElementById("adminMaterialCount").textContent=materials.length;
+document.getElementById("adminMaterialCount").textContent=remoteMaterials.length;
 
 renderAdminQuestions();
 renderAdminList("adminPaperList",remotePapers,"paper");
-renderAdminList("adminMaterialList",materials,"material");
+renderAdminMaterials();
 }
 
 // =====================================
-// 18. STUDENT RESOURCE DISPLAY
+// 23. STUDENT RESOURCE DISPLAY
 // =====================================
 
 function renderStudentResources(type){
+
 const box=document.getElementById(
 type==="papers"?"papersList":"materialsList"
 );
+
 box.innerHTML="";
 
 ["freshman","remedial"].forEach(div=>{
+
 const heading=document.createElement("h3");
 heading.className="section-heading";
 heading.textContent=divisions[div].title;
+
 box.appendChild(heading);
 
 let matching=[];
 
 if(type==="papers"){
-matching=remotePapers.filter(p=>p.division_id===DIVISION_IDS[div]);
+
+matching=remotePapers.filter(p=>
+p.division_id===DIVISION_IDS[div]
+);
+
 }else{
-matching=materials.filter(m=>m.division===div);
+
+matching=remoteMaterials.filter(m=>
+m.division_id===DIVISION_IDS[div]&&
+m.is_published===true
+);
+
 }
 
 if(!matching.length){
+
 const empty=document.createElement("div");
 empty.className="empty-state";
-empty.textContent="No "+(type==="papers"?"past papers":"study materials")+" available yet.";
+
+empty.textContent="No "+
+(type==="papers"?"past papers":"study materials")+
+" available yet.";
+
 box.appendChild(empty);
 }
 
 matching.forEach(item=>{
+
 const card=document.createElement("div");
 card.className="resource-card";
 
@@ -1543,25 +2084,56 @@ h.textContent=item.title;
 const p=document.createElement("p");
 
 if(type==="papers"){
+
 p.textContent=[
 item.exam_year||"",
 item.exam_session||"",
 item.description||""
 ].filter(Boolean).join(" · ");
+
 }else{
-p.textContent=item.course+" · "+item.kind;
+
+p.textContent=
+getCourseName(item.course_id)+
+" · "+(item.material_type||"Resource");
 }
 
 card.append(h,p);
 
-const link=type==="papers"?item.file_path:item.link;
+if(type==="materials"){
 
-if(link){
+const meta=document.createElement("p");
+meta.className="material-meta";
+
+meta.textContent=[
+item.topic||"",
+item.description||""
+].filter(Boolean).join(" · ");
+
+card.appendChild(meta);
+}
+
+const filePath=type==="papers"
+?item.file_path
+:item.file_path;
+
+const linkURL=type==="materials"
+?getMaterialURL(filePath)
+:filePath;
+
+if(linkURL){
+
 const a=document.createElement("a");
-a.href=link;
+
+a.href=linkURL;
 a.target="_blank";
 a.rel="noopener noreferrer";
-a.textContent="Open resource";
+a.className="resource-link";
+
+a.textContent=type==="materials"
+?"Open / Download Material"
+:"Open Past Paper";
+
 card.appendChild(a);
 }
 
@@ -1571,7 +2143,7 @@ box.appendChild(card);
 }
 
 // =====================================
-// 19. INITIALIZATION
+// 24. INITIALIZATION
 // =====================================
 
 async function initialize(){
@@ -1593,15 +2165,24 @@ document.getElementById("mDivision").addEventListener("change",e=>{
 fillCourseSelect("mCourse",e.target.value);
 });
 
+document.getElementById("mDivision").addEventListener("change",e=>{
+fillCourseSelect("mCourse",e.target.value);
+});
+
 await refreshAuth();
+
 await loadRemoteData();
 
 showPage("home");
 }
 
 initialize().catch(error=>{
+
 console.error("Application initialization error:",error);
-document.getElementById("authStatus").textContent="Some services could not be loaded.";
+
+document.getElementById("authStatus").textContent=
+"Some services could not be loaded.";
+
 });
 </script>
 
